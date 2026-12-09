@@ -67,16 +67,6 @@ h1, h2, h3, .jua { font-family: "Jua", "BM JUA_OTF", "Apple SD Gothic Neo", sans
 .card h2 { font-size: 20px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
 
 /* ── 우리 가게 ── */
-.mold {
-  background: #3b3b3b; border-radius: 14px; padding: 6px; flex: 0 0 170px;
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; border: 3px solid #222;
-}
-.slot {
-  aspect-ratio: 1.4; border-radius: 50% 40% 40% 50%; background: #555;
-  display: grid; place-items: center; font-size: 15px; transition: transform .2s;
-}
-.slot.baking { background: radial-gradient(#f9c97a, #d88b3a); animation: sizzle .5s infinite alternate; }
-.slot.ready { background: radial-gradient(#ffd99a, #e7a24f); }
 @keyframes sizzle { from { transform: scale(1) rotate(-2deg); } to { transform: scale(1.06) rotate(2deg); } }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; flex: 1; }
 .stat {
@@ -104,12 +94,23 @@ h1, h2, h3, .jua { font-family: "Jua", "BM JUA_OTF", "Apple SD Gothic Neo", sans
 .scene { padding: 0; gap: 0; }
 .street {
   position: relative; flex: 1; min-height: 300px; overflow: hidden;
+  /* 보도블록 */
   background:
-    linear-gradient(#bfe3f5 0 14%, #9fd18f 14% 18%, #d9cbb3 18% 20%, #b9b2a6 20% 86%, #e9dcc4 86%);
+    repeating-linear-gradient(0deg, #c9b99c 0 2px, transparent 2px 34px),
+    repeating-linear-gradient(90deg, #c9b99c 0 2px, transparent 2px 68px),
+    #e6d8bd;
 }
-.street::before { /* 차선 */
-  content: ""; position: absolute; left: 0; right: 0; top: 53%; height: 6px;
-  background: repeating-linear-gradient(90deg, #fff8 0 40px, transparent 40px 80px);
+/* 위쪽: 골목 건물 앞면(창문·문) + 연석 */
+.buildings {
+  position: absolute; left: 0; right: 0; top: 0; height: 30%;
+  background:
+    linear-gradient(#8a7a66 0 0) 0 100% / 100% 6px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 24px, #a9d3e3 24px 74px, transparent 74px 100px, #7b5a3c 100px 128px, transparent 128px 160px) 0 38% / 100% 46% no-repeat,
+    repeating-linear-gradient(90deg, #f1dcc0 0 320px, #e9cfae 320px 560px, #f4e6d2 560px 800px);
+}
+.buildings::after { /* 가게 차양 줄 */
+  content: ""; position: absolute; left: 0; right: 0; top: 12%; height: 10%;
+  background: repeating-linear-gradient(90deg, #7fb59a 0 160px, #e7a07a 160px 320px, #9fb4d6 320px 480px); opacity: .85;
 }
 .street-hint {
   position: absolute; top: 6px; left: 12px; font-size: 12px; font-family: "Jua";
@@ -126,20 +127,19 @@ h1, h2, h3, .jua { font-family: "Jua", "BM JUA_OTF", "Apple SD Gothic Neo", sans
   position: absolute; left: 0; top: 0; display: flex; gap: 2px; align-items: flex-end;
   cursor: pointer; z-index: 2; will-change: transform;
 }
-.team:hover .face, .team:focus-visible .face { outline: 3px solid var(--plum); }
+.team:hover .fig, .team:focus-visible .fig { filter: drop-shadow(0 0 3px var(--plum)); }
+.team:focus-visible { outline: none; }
 .team .tag {
-  position: absolute; top: -26px; left: 50%; transform: translateX(-50%); font-size: 22px; white-space: nowrap;
+  position: absolute; top: -24px; left: 50%; transform: translateX(-50%); font-size: 22px; white-space: nowrap;
 }
-.person { position: relative; display: flex; flex-direction: column; align-items: center; width: 54px; }
-.person .face {
-  font-size: 28px; line-height: 1; width: 42px; height: 42px; display: grid; place-items: center;
-  background: #fff; border-radius: 50%; border: 2px solid var(--choco);
-}
-.person.payer .face { border-color: #e0a800; box-shadow: 0 0 0 2px #ffe08a; }
+.person { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; width: 46px; }
+.person.payer .name { border: 2px solid #e0a800; }
+.fig { display: block; overflow: visible; }
+.fig .leg, .fig .arm { transform-box: fill-box; transform-origin: 50% 0; }
 .person .name {
   font-size: 11px; font-family: "Jua"; background: #fffd; border-radius: 8px; padding: 0 5px; margin-top: 2px; white-space: nowrap;
 }
-.person .ear { position: absolute; top: 0; right: -8px; font-size: 20px; opacity: 0; transform: scale(.4); transition: .25s; }
+.person .ear { position: absolute; top: -6px; right: -6px; font-size: 20px; opacity: 0; transform: scale(.4); transition: .25s; }
 .person .say, .keeper .say {
   position: absolute; bottom: calc(100% + 30px); left: 50%; transform: translateX(-50%); z-index: 4;
   width: max-content; max-width: 220px; background: #fff; border: 2px solid var(--choco); border-radius: 12px;
@@ -148,16 +148,17 @@ h1, h2, h3, .jua { font-family: "Jua", "BM JUA_OTF", "Apple SD Gothic Neo", sans
 .person .say:empty, .keeper .say:empty { display: none; }
 
 /* 상태별 움직임 */
-.team.walking .person { animation: walk .45s ease-in-out infinite alternate; }
-.team.walking .person:nth-child(2n) { animation-delay: -.22s; }
-.team.left .face { transform: scaleX(-1); }
-@keyframes walk { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-4px) rotate(3deg); } }
+.team.walking .leg.l, .team.passed .leg.l, .team.toShop .leg.l, .team.walking .arm.r, .team.passed .arm.r, .team.toShop .arm.r { animation: swing .5s ease-in-out infinite alternate; }
+.team.walking .leg.r, .team.passed .leg.r, .team.toShop .leg.r, .team.walking .arm.l, .team.passed .arm.l, .team.toShop .arm.l { animation: swing .5s ease-in-out infinite alternate-reverse; }
+.team.walking .person, .team.toShop .person { animation: step .25s ease-in-out infinite alternate; }
+@keyframes swing { from { transform: rotate(20deg); } to { transform: rotate(-20deg); } }
+@keyframes step { to { transform: translateY(-2px); } }
 .team.thinking .person { animation: sway 1.4s ease-in-out infinite; }
 .team.thinking .tag { animation: pop .8s infinite alternate; }
 @keyframes sway { 50% { transform: rotate(-6deg); } }
 .team.listening .ear { opacity: 1; animation: ear 0.7s ease-in-out infinite alternate; }
-.team.listening .face { box-shadow: 0 0 0 4px #e9defd; }
-.team.listening.rival .face { box-shadow: 0 0 0 4px #ffd5cf; }
+.team.listening .fig { filter: drop-shadow(0 0 4px #b49cf0); }
+.team.listening.rival .fig { filter: drop-shadow(0 0 4px #f08a7a); }
 @keyframes ear { from { transform: scale(1); } to { transform: scale(1.9) rotate(-10deg); } }
 .team.buying .person { animation: hop .35s ease-out infinite alternate; }
 .team.buying .tag { animation: pop .5s infinite alternate; }
@@ -167,32 +168,58 @@ h1, h2, h3, .jua { font-family: "Jua", "BM JUA_OTF", "Apple SD Gothic Neo", sans
 @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
 @keyframes bob { 50% { transform: translateY(-6px); } }
 
-/* 가게 두 곳 */
-.shops { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; padding: 10px 12px 12px; background: #e9dcc4; }
-.shop { position: relative; border: 3px solid var(--choco); border-radius: 0 0 18px 18px; padding: 26px 10px 10px; }
-.shop.ours { background: #fff1c9; }
-.shop.theirs { background: #ffe1dc; }
-.shop-awning {
-  position: absolute; left: -3px; right: -3px; top: -14px; height: 22px; border: 3px solid var(--choco); border-radius: 10px 10px 0 0;
-  background: repeating-linear-gradient(90deg, #fff 0 18px, var(--red) 18px 36px);
+/* 포장마차 두 곳: 왼쪽 내 가게, 오른쪽 왕붕어 */
+.shops { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 8px 14px 12px; background: #e6d8bd; }
+.stall { position: relative; padding: 0 14px; --a: #e8483b; --b: #f6c544; --board: #f08a2c; }
+.stall.theirs { --a: #7a5cc4; --b: #fff; --board: #b8423a; }
+.stall::before, .stall::after { /* 기둥 */
+  content: ""; position: absolute; top: 30px; bottom: 34px; width: 7px; background: #d9d4cc; border: 2px solid #3a2a1a; border-radius: 3px;
 }
-.shop.theirs .shop-awning { background: repeating-linear-gradient(90deg, #fff 0 18px, #7a5cc4 18px 36px); }
-.shop-sign {
-  position: absolute; top: -26px; left: 50%; transform: translateX(-50%); z-index: 1;
-  font-family: "Jua"; font-size: 17px; background: #fff; border: 3px solid var(--choco); border-radius: 12px; padding: 1px 12px; white-space: nowrap;
+.stall::before { left: 8px; } .stall::after { right: 8px; }
+.awn {
+  position: relative; height: 34px; margin: 0 -6px; border: 3px solid #3a2a1a; border-bottom: 0;
+  clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%);
+  background: repeating-linear-gradient(90deg, var(--a) 0 34px, var(--b) 34px 68px);
 }
-.counter { display: flex; gap: 10px; align-items: center; }
-.keeper { position: relative; display: flex; flex-direction: column; align-items: center; flex: 0 0 64px; }
-.keeper .face {
-  font-size: 34px; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%;
-  border: 3px solid var(--plum); background: #e9defd;
+.awn::after { /* 아래 물결 */
+  content: ""; position: absolute; left: 0; right: 0; bottom: -16px; height: 16px;
+  background:
+    radial-gradient(circle at 17px 0, var(--a) 15px, transparent 16px) 0 0 / 68px 16px repeat-x,
+    radial-gradient(circle at 51px 0, var(--b) 15px, transparent 16px) 0 0 / 68px 16px repeat-x;
 }
-.keeper.rival .face { border-color: var(--red); background: #fff; }
-.keeper .name { font-family: "Jua"; font-size: 12px; }
-.keeper .say { left: 0; transform: none; bottom: calc(100% + 6px); }
-.keeper.talking .face { animation: hop .3s ease-out 4 alternate; }
-.rival-note { font-size: 13px; margin: 0; line-height: 1.5; }
-.tools { margin-top: 8px; flex-wrap: wrap; }
+.stall .awn { overflow: visible; }
+.bulb {
+  position: absolute; top: 34px; left: 50%; width: 14px; height: 18px; margin-left: -7px; z-index: 2;
+  background: #ffe36b; border: 2px solid #3a2a1a; border-radius: 50% 50% 45% 45%;
+  box-shadow: 0 0 18px 6px #ffe36b88; animation: glow 2.4s ease-in-out infinite;
+}
+.bulb::before { content: ""; position: absolute; left: 4px; top: -14px; width: 2px; height: 12px; background: #3a2a1a; }
+@keyframes glow { 50% { box-shadow: 0 0 26px 10px #ffe36bbb; } }
+.booth { display: flex; align-items: flex-end; gap: 12px; padding: 22px 10px 0; min-height: 96px; }
+.keeper { position: relative; display: flex; flex-direction: column; align-items: center; flex: 0 0 56px; }
+.keeper .name { font-family: "Jua"; font-size: 12px; background: #fff; border-radius: 8px; padding: 0 6px; margin-top: -4px; z-index: 1; }
+.keeper .say { left: 0; transform: none; bottom: calc(100% + 4px); }
+.keeper .fig { width: 50px; height: 105px; }
+.keeper.talking .fig { animation: hop .3s ease-out 4 alternate; }
+.grill { flex: 1; display: flex; align-items: flex-end; gap: 8px; }
+.mold {
+  flex: 1; max-width: 260px; background: #3b3b3b; border: 3px solid #222; border-radius: 10px; padding: 5px;
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
+}
+#rival-mold { grid-template-columns: repeat(3, 1fr); max-width: 120px; }
+#rival-mold svg { width: 100%; }
+.slot { aspect-ratio: 1.6; border-radius: 40%; background: #555; display: grid; place-items: center; padding: 2px; }
+.slot svg { width: 100%; height: 100%; }
+.slot.baking svg { filter: saturate(.5) brightness(1.25); animation: sizzle .5s infinite alternate; }
+.kettle { width: 52px; flex: none; }
+.board {
+  position: relative; z-index: 1; margin-top: -2px; text-align: center; font-family: "Jua"; font-size: 24px; color: #fff;
+  background: var(--board); border: 3px solid #3a2a1a; border-radius: 6px; padding: 4px 10px; text-shadow: 1px 1px 0 #3a2a1a;
+}
+.board small { font-size: 14px; margin-left: 8px; }
+.stall .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 6px; }
+.rival-note { font-size: 13px; margin: 8px 0 0; text-align: center; }
+.tools { margin-top: 6px; flex-wrap: wrap; }
 
 /* ── 소식·대화 ── */
 .feed { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
@@ -237,6 +264,7 @@ h1, h2, h3, .jua { font-family: "Jua", "BM JUA_OTF", "Apple SD Gothic Neo", sans
   .layout { grid-template-columns: 1fr; height: auto; }
   .street { min-height: 380px; }
   .shops { grid-template-columns: 1fr; }
+  .stall .stats { grid-template-columns: repeat(3, 1fr); }
   .feed { max-height: 50vh; }
 }
 @media (prefers-reduced-motion: reduce) {

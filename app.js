@@ -7,8 +7,6 @@
   const DAY_TICKS = 30;
   const SPOTS = 20;
   const DECIDED = { "우리 가게": "🐟 우리 가게로!", "왕붕어": "👑 왕붕어로", "지나감": "🚶 지나감" };
-  const FACE = { 1: "💑", 2: "👩‍👦", 3: "🎒", 4: "👵", 5: "👔", 6: "🛵", 7: "💔", 8: "👨‍👧", 9: "🗺️", 10: "🏃‍♀️",
-    11: "👴", 12: "😔", 13: "👫", 14: "🩺", 15: "🛒", 16: "👦", 17: "💼", 18: "☕", 19: "🥾", 20: "📹" };
   const ACTION = {
     think_it_over: "고민 중…", go_our_shop: "우리 가게로 갔어요! 🎉", go_rival_shop: "왕붕어로 갔어요 😢",
     walk_away: "그냥 지나갔어요", bake_batch: "붕어빵 12개를 굽기 시작했어요 🔥", give_sample: "시식을 건넸어요 🍡",
@@ -48,8 +46,8 @@
   // ── 그리기 ──
   // 월드에서는 내가(분신) 손님 자리(spot_N)로 찾아가 말을 걸지만, 화면에서는 가게에 선 채 지나가는 손님에게 말을 거는 것처럼 보인다.
   function walkerOf(c) { return c.props && c.props["번호"] != null; }
-  const SHOP_X = { "우리 가게": 0.3, "왕붕어": 0.8 };   // 길 아래 가게 문 위치(길 너비 비율)
-  const LANES = [0.32, 0.47, 0.62, 0.77];               // 걷는 줄(길 높이 비율)
+  const SHOP_X = { "우리 가게": 0.25, "왕붕어": 0.75 };   // 길 아래 가게 문 위치(길 너비 비율)
+  const LANES = [0.5, 0.64, 0.78, 0.92];               // 걷는 줄(길 높이 비율)
   const teams = {};                                     // 번호 → { el, x, y, dir, speed, members, mode, ... }
   let lastFrame = 0;
 
@@ -71,15 +69,49 @@
     $("missed").textContent = num(sp["놓친손님"]);
     $("sold").textContent = num(sp["판매"]);
     $("price").textContent = won(sp["가격"]);
+    $("price-board").textContent = won(sp["가격"]);
     $("wait-stat").classList.toggle("warn", num(sp["대기"]) > 0 && num(sp["재고"]) < 3);
     const baking = num(sp["굽는중"]), stock = num(sp["재고"]);
     let slots = "";
     for (let i = 0; i < 12; i += 1) {
       const cls = i < baking ? "slot baking" : i < baking + stock ? "slot ready" : "slot";
-      slots += `<div class="${cls}">${i < baking + stock ? "🐟" : ""}</div>`;
+      slots += `<div class="${cls}">${i < baking + stock ? FISH : ""}</div>`;
     }
     $("mold").innerHTML = slots;
   }
+
+  // 사람 그림: 나이·성별로 키와 머리 모양, 이름으로 옷 색을 정한다(같은 사람은 늘 같은 모습)
+  const SKIN = ["#f6d3b3", "#efc4a0", "#e8b98f"];
+  const TOPS = ["#e86a5a", "#4f8fd6", "#f2b843", "#6bbf8a", "#8e6fd6", "#e98bb3", "#3d4a5c", "#d9734e", "#5bb5c9", "#a0c35a"];
+  const BOTTOMS = ["#3d4a5c", "#2f3d6b", "#6b5a48", "#4a4a4a", "#7b8794", "#2d5b4f"];
+  const hashOf = (str) => [...str].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) >>> 0, 7);
+  function personSvg({ name, age = 30, female = false, apron = false, crown = false }) {
+    const h = hashOf(name);
+    const skin = SKIN[h % 3], top = TOPS[h % TOPS.length], bottom = BOTTOMS[(h >> 3) % BOTTOMS.length];
+    const hair = age >= 65 ? "#cfcfcf" : name === "Emma" ? "#e7c46a" : ["#2b2118", "#3d2a1c", "#5a3a22"][(h >> 5) % 3];
+    const scale = age < 9 ? 0.62 : age < 14 ? 0.76 : age < 18 ? 0.9 : 1;
+    const body = female && age >= 9
+      ? `<path d="M12 26 Q20 22 28 26 L31 56 L9 56 Z" fill="${top}"/>`
+      : `<rect x="11" y="26" width="18" height="28" rx="6" fill="${top}"/>`;
+    const longHair = female ? `<path d="M9 15 A11 11 0 0 1 31 15 L31 ${age >= 65 ? 22 : 31} Q20 34 9 ${age >= 65 ? 22 : 31} Z" fill="${hair}"/>` : "";
+    return `<svg class="fig" viewBox="0 0 40 84" width="${Math.round(40 * scale)}" height="${Math.round(84 * scale)}" aria-hidden="true">
+      <g class="leg l"><rect x="13" y="50" width="6" height="27" rx="3" fill="${bottom}"/><rect x="11.5" y="75" width="8" height="5" rx="2.5" fill="#3a2a1a"/></g>
+      <g class="leg r"><rect x="21" y="50" width="6" height="27" rx="3" fill="${bottom}"/><rect x="20.5" y="75" width="8" height="5" rx="2.5" fill="#3a2a1a"/></g>
+      <g class="arm l"><rect x="7" y="28" width="5" height="21" rx="2.5" fill="${top}"/><circle cx="9.5" cy="49" r="2.6" fill="${skin}"/></g>
+      <g class="arm r"><rect x="28" y="28" width="5" height="21" rx="2.5" fill="${top}"/><circle cx="30.5" cy="49" r="2.6" fill="${skin}"/></g>
+      ${longHair}${body}
+      ${apron ? '<path d="M14 31 h12 v21 q-6 3 -12 0z" fill="#fff" stroke="#d9c7a8"/>' : ""}
+      <rect x="17.5" y="22" width="5" height="6" fill="${skin}"/>
+      <circle cx="20" cy="15" r="10" fill="${skin}"/>
+      <path d="M9.5 15 A10.5 10.5 0 0 1 30.5 15 Q26 8.5 20 9.5 Q14 8.5 9.5 15 Z" fill="${hair}"/>
+      <circle cx="16.5" cy="16.5" r="1.3" fill="#2b2118"/><circle cx="23.5" cy="16.5" r="1.3" fill="#2b2118"/>
+      <path d="M18 20.5 Q20 22 22 20.5" stroke="#9a5a3a" stroke-width="1" fill="none"/>
+      <circle cx="14.5" cy="19.5" r="1.8" fill="#f4a6a0" opacity=".6"/><circle cx="25.5" cy="19.5" r="1.8" fill="#f4a6a0" opacity=".6"/>
+      ${crown ? '<path d="M12 7 L14 1 L17 5 L20 0 L23 5 L26 1 L28 7 Z" fill="#f2c230" stroke="#a87a10"/>' : apron ? '<path d="M10 11 Q20 2 30 11 L30 13 L10 13Z" fill="#fff" stroke="#d9c7a8"/>' : ""}
+    </svg>`;
+  }
+  const FISH = '<svg viewBox="0 0 40 24" aria-hidden="true"><path d="M4 12 Q12 2 26 6 L36 2 L33 12 L36 22 L26 18 Q12 22 4 12Z" fill="#e7a548" stroke="#a86a22" stroke-width="1.5"/><path d="M15 8 Q18 12 15 16 M20 7 Q23 12 20 17" stroke="#c9852f" fill="none"/><circle cx="10" cy="10.5" r="1.6" fill="#5a3410"/></svg>';
+  const BAG = (color) => `<svg viewBox="0 0 20 22" width="18" height="20" aria-hidden="true"><path d="M6 7 Q10 0 14 7" stroke="#5a3410" stroke-width="2" fill="none"/><rect x="2" y="6" width="16" height="15" rx="2" fill="${color}" stroke="#5a3410"/></svg>`;
 
   // 장면이 바뀔 때: 팀 묶기, 팀마다 지금 할 일(걷기·고민·듣기·사러 가기·지나감) 정하기
   function syncTeams() {
@@ -117,7 +149,8 @@
       t.el.setAttribute("aria-label", `${t.name}에게 말 걸기`);
       t.el.innerHTML = members.map((c) => `<div class="person${num(c.props["결정"]) === 1 ? " payer" : ""}" data-name="${esc(c.persona_name)}">
           <div class="say"></div><span class="ear">👂</span>
-          <div class="face">${esc(c.props["얼굴"] || FACE[no] || "🙂")}</div><div class="name">${esc(c.persona_name)}</div></div>`).join("")
+          ${personSvg({ name: c.persona_name, age: parseInt(c.props["힌트"], 10) || 30, female: c.props["성별"] === "여" })}
+          <div class="name">${esc(c.persona_name)}</div></div>`).join("")
         + '<div class="tag"></div>';
       t.members = members.map((c) => c.persona_name);
     }
@@ -131,7 +164,7 @@
     if (t.thinking) return "thinking";
     return "walking";
   }
-  const TAG = { thinking: "💭", buying: "🐟💰", toShop: "", listening: "", passed: "🚶", walking: "" };
+  const TAG = { thinking: "💭", buying: "💰", toShop: "", listening: "", passed: "", walking: "" };
 
   function frame(ts) {
     const dt = Math.min(0.1, (ts - (lastFrame || ts)) / 1000);
@@ -142,9 +175,9 @@
       const now = Date.now();
       let mode = modeOf(t, now);
       if (mode === "toShop") {   // 가게 문 앞으로 걸어간다
-        const tx = SHOP_X[t.verdict], ty = 0.86;
+        const tx = SHOP_X[t.verdict], ty = 0.99;
         const dx = tx - t.x, dy = ty - t.y, d = Math.hypot(dx, dy);
-        if (d < 0.01) { t.buyUntil = now + 3000; t.bought = true; t.carry = t.verdict === "우리 가게" ? "🐟" : "👑"; mode = "buying"; }
+        if (d < 0.01) { t.buyUntil = now + 3000; t.bought = true; t.carry = BAG(t.verdict === "우리 가게" ? "#f08a2c" : "#7a5cc4"); mode = "buying"; }
         else { const step = Math.min(d, 0.08 * dt * 3); t.x += (dx / d) * step; t.y += (dy / d) * step; t.dir = dx >= 0 ? 1 : -1; }
       } else if (mode === "buying") {
         // 문 앞에서 산다(제자리)
@@ -157,7 +190,7 @@
       if (t.el.className !== cls) t.el.className = cls;
       const tag = (t.bought && now >= t.buyUntil ? t.carry : "") || TAG[mode];
       const tagEl = t.el.querySelector(".tag");
-      if (tagEl && tagEl.textContent !== tag) tagEl.textContent = tag;
+      if (tagEl && tagEl.dataset.v !== tag) { tagEl.innerHTML = tag; tagEl.dataset.v = tag; }
       const px = t.x * W - t.el.offsetWidth / 2, py = t.y * H - t.el.offsetHeight;
       t.el.style.transform = `translate(${px}px, ${py}px)`;
       t.el.style.zIndex = String(2 + Math.round(t.y * 10));
@@ -249,6 +282,10 @@
     clearTimeout(state.refreshTimer);
     state.refreshTimer = setTimeout(refresh, 600);
   }
+
+  $("fig-me").innerHTML = personSvg({ name: "나", age: 30, apron: true });
+  $("fig-rival").innerHTML = personSvg({ name: "왕사장", age: 55, apron: true, crown: true });
+  $("rival-mold").innerHTML = FISH.repeat(6);
 
   // ── 시작 ──
   async function boot() {
