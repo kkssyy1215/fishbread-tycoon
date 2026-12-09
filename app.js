@@ -46,8 +46,8 @@
   // ── 그리기 ──
   // 월드에서는 내가(분신) 손님 자리(spot_N)로 찾아가 말을 걸지만, 화면에서는 가게에 선 채 지나가는 손님에게 말을 거는 것처럼 보인다.
   function walkerOf(c) { return c.props && c.props["번호"] != null; }
-  const SHOP_X = { "우리 가게": 0.25, "왕붕어": 0.75 };   // 길 아래 가게 문 위치(길 너비 비율)
-  const LANES = [0.5, 0.64, 0.78, 0.92];               // 걷는 줄(길 높이 비율)
+  const SHOP_X = { "우리 가게": 0.3, "왕붕어": 0.78 };   // 길 아래 가게 문 위치(길 너비 비율)
+  const LANES = [0.56, 0.69, 0.82, 0.95];               // 걷는 줄(길 높이 비율)
   const teams = {};                                     // 번호 → { el, x, y, dir, speed, members, mode, ... }
   let lastFrame = 0;
 
@@ -87,28 +87,62 @@
   const hashOf = (str) => [...str].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) >>> 0, 7);
   function personSvg({ name, age = 30, female = false, apron = false, crown = false }) {
     const h = hashOf(name);
+    const O = 'stroke="#2b1d14" stroke-width="1.6" stroke-linejoin="round"';
     const skin = SKIN[h % 3], top = TOPS[h % TOPS.length], bottom = BOTTOMS[(h >> 3) % BOTTOMS.length];
-    const hair = age >= 65 ? "#cfcfcf" : name === "Emma" ? "#e7c46a" : ["#2b2118", "#3d2a1c", "#5a3a22"][(h >> 5) % 3];
+    const hair = age >= 65 ? "#d8d8de" : name === "Emma" ? "#ecc76a" : ["#2b2118", "#3d2a1c", "#5a3a22"][(h >> 5) % 3];
+    const scarf = !apron && h % 3 === 0 ? TOPS[(h >> 7) % TOPS.length] : "";
+    const beanie = !apron && !crown && age < 65 && h % 4 === 1 ? TOPS[(h >> 9) % TOPS.length] : "";
     const scale = age < 9 ? 0.62 : age < 14 ? 0.76 : age < 18 ? 0.9 : 1;
+    // 겨울 외투: 여자는 아래로 퍼지는 코트, 남자는 패딩(가로 누빔선)
     const body = female && age >= 9
-      ? `<path d="M12 26 Q20 22 28 26 L31 56 L9 56 Z" fill="${top}"/>`
-      : `<rect x="11" y="26" width="18" height="28" rx="6" fill="${top}"/>`;
-    const longHair = female ? `<path d="M9 15 A11 11 0 0 1 31 15 L31 ${age >= 65 ? 22 : 31} Q20 34 9 ${age >= 65 ? 22 : 31} Z" fill="${hair}"/>` : "";
-    return `<svg class="fig" viewBox="0 0 40 84" width="${Math.round(40 * scale)}" height="${Math.round(84 * scale)}" aria-hidden="true">
-      <g class="leg l"><rect x="13" y="50" width="6" height="27" rx="3" fill="${bottom}"/><rect x="11.5" y="75" width="8" height="5" rx="2.5" fill="#3a2a1a"/></g>
-      <g class="leg r"><rect x="21" y="50" width="6" height="27" rx="3" fill="${bottom}"/><rect x="20.5" y="75" width="8" height="5" rx="2.5" fill="#3a2a1a"/></g>
-      <g class="arm l"><rect x="7" y="28" width="5" height="21" rx="2.5" fill="${top}"/><circle cx="9.5" cy="49" r="2.6" fill="${skin}"/></g>
-      <g class="arm r"><rect x="28" y="28" width="5" height="21" rx="2.5" fill="${top}"/><circle cx="30.5" cy="49" r="2.6" fill="${skin}"/></g>
+      ? `<path d="M12 26 Q20 22 28 26 L31 57 Q20 59 9 57 Z" fill="${top}" ${O}/><path d="M20 27 V57" stroke="#0003"/>`
+      : `<rect x="10.5" y="25.5" width="19" height="29" rx="7" fill="${top}" ${O}/><path d="M11 34 H29 M11 42 H29 M11 49 H29" stroke="#0002" stroke-width="1.5"/>`;
+    const longHair = female ? `<path d="M9 15 A11 11 0 0 1 31 15 L31.5 ${age >= 65 ? 23 : 32} Q20 35 8.5 ${age >= 65 ? 23 : 32} Z" fill="${hair}" ${O}/>` : "";
+    const hat = crown ? `<path d="M11 8 L13.5 1 L17 5 L20 -0.5 L23 5 L26.5 1 L29 8 Z" fill="#f2c230" ${O}/>`
+      : apron ? `<path d="M9.5 12 Q20 1 30.5 12 L30.5 14 L9.5 14Z" fill="#fff" ${O}/>`
+      : beanie ? `<path d="M9 14 Q9 3.5 20 3.5 Q31 3.5 31 14 Z" fill="${beanie}" ${O}/><rect x="8.5" y="11.5" width="23" height="4" rx="2" fill="${beanie}" ${O}/><circle cx="20" cy="3" r="2.6" fill="#fff" ${O}/>`
+      : `<path d="M9.5 15 A10.5 10.5 0 0 1 30.5 15 Q26 8.5 20 9.5 Q14 8.5 9.5 15 Z" fill="${hair}" ${O}/>`;
+    return `<svg class="fig" viewBox="0 0 40 86" width="${Math.round(40 * scale)}" height="${Math.round(86 * scale)}" aria-hidden="true">
+      <ellipse cx="20" cy="82" rx="13" ry="3" fill="#0005"/>
+      <g class="leg l"><rect x="13" y="50" width="6" height="27" rx="3" fill="${bottom}" ${O}/><rect x="11" y="75" width="9" height="5.5" rx="2.7" fill="#3a2a1a" ${O}/></g>
+      <g class="leg r"><rect x="21" y="50" width="6" height="27" rx="3" fill="${bottom}" ${O}/><rect x="20" y="75" width="9" height="5.5" rx="2.7" fill="#3a2a1a" ${O}/></g>
+      <g class="arm l"><rect x="6.5" y="27" width="5.5" height="21" rx="2.7" fill="${top}" ${O}/><circle cx="9.3" cy="48.5" r="2.7" fill="${skin}" ${O}/></g>
+      <g class="arm r"><rect x="28" y="27" width="5.5" height="21" rx="2.7" fill="${top}" ${O}/><circle cx="30.7" cy="48.5" r="2.7" fill="${skin}" ${O}/></g>
       ${longHair}${body}
-      ${apron ? '<path d="M14 31 h12 v21 q-6 3 -12 0z" fill="#fff" stroke="#d9c7a8"/>' : ""}
-      <rect x="17.5" y="22" width="5" height="6" fill="${skin}"/>
-      <circle cx="20" cy="15" r="10" fill="${skin}"/>
-      <path d="M9.5 15 A10.5 10.5 0 0 1 30.5 15 Q26 8.5 20 9.5 Q14 8.5 9.5 15 Z" fill="${hair}"/>
-      <circle cx="16.5" cy="16.5" r="1.3" fill="#2b2118"/><circle cx="23.5" cy="16.5" r="1.3" fill="#2b2118"/>
-      <path d="M18 20.5 Q20 22 22 20.5" stroke="#9a5a3a" stroke-width="1" fill="none"/>
-      <circle cx="14.5" cy="19.5" r="1.8" fill="#f4a6a0" opacity=".6"/><circle cx="25.5" cy="19.5" r="1.8" fill="#f4a6a0" opacity=".6"/>
-      ${crown ? '<path d="M12 7 L14 1 L17 5 L20 0 L23 5 L26 1 L28 7 Z" fill="#f2c230" stroke="#a87a10"/>' : apron ? '<path d="M10 11 Q20 2 30 11 L30 13 L10 13Z" fill="#fff" stroke="#d9c7a8"/>' : ""}
+      ${apron ? `<path d="M14 31 h12 v21 q-6 3 -12 0z" fill="#fffdf7" ${O}/>` : ""}
+      ${scarf ? `<path d="M13 24 Q20 28 27 24 L27 28 Q20 31 13 28 Z" fill="${scarf}" ${O}/><path d="M23 28 l2 9 l-4 0 z" fill="${scarf}" ${O}/>` : ""}
+      <circle cx="20" cy="15" r="10" fill="${skin}" ${O}/>
+      ${hat}
+      <circle cx="16.5" cy="16.5" r="1.4" fill="#2b2118"/><circle cx="23.5" cy="16.5" r="1.4" fill="#2b2118"/>
+      <circle cx="17" cy="16" r=".45" fill="#fff"/><circle cx="24" cy="16" r=".45" fill="#fff"/>
+      <path d="M18 20.3 Q20 21.8 22 20.3" stroke="#8a4a2a" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+      <ellipse cx="14.3" cy="19.4" rx="1.9" ry="1.3" fill="#ff9a8f" opacity=".55"/><ellipse cx="25.7" cy="19.4" rx="1.9" ry="1.3" fill="#ff9a8f" opacity=".55"/>
     </svg>`;
+  }
+  // 골목 건물: 창문에 불 켜진 실루엣과 전구 줄(같은 모양이 늘 나오게 고정 씨앗)
+  function drawSkyline() {
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    let x = 0, out = "";
+    while (x < 1000) {
+      const w = 60 + rnd() * 80, top = 18 + rnd() * 45, shade = ["#232246", "#2a2850", "#1f1e3e"][Math.floor(rnd() * 3)];
+      out += `<rect x="${x}" y="${top}" width="${w - 4}" height="${100 - top}" fill="${shade}"/>`;
+      for (let wy = top + 8; wy < 86; wy += 14) {
+        for (let wx = x + 8; wx < x + w - 16; wx += 16) {
+          const lit = rnd() < 0.45;
+          out += `<rect x="${wx}" y="${wy}" width="8" height="8" rx="1" fill="${lit ? (rnd() < 0.7 ? "#ffcf7a" : "#a9d6ff") : "#17163a"}" opacity="${lit ? 0.9 : 1}"/>`;
+        }
+      }
+      x += w;
+    }
+    let lights = '<path d="M0 30 Q125 52 250 32 T500 32 T750 32 T1000 30" stroke="#151330" stroke-width="1.5" fill="none"/>';
+    const colors = ["#ffcf5a", "#ff7f74", "#8fe3b8", "#b49cff"];
+    for (let i = 0; i < 40; i += 1) {
+      const t = i / 40, lx = t * 1000, ly = 32 + Math.sin(t * Math.PI * 4 + Math.PI / 2) * -9 + 4;
+      lights += `<circle cx="${lx + 12}" cy="${ly}" r="3.2" fill="${colors[i % 4]}" class="lamp"/>`;
+    }
+    $("street").querySelector(".skyline").innerHTML =
+      `<svg viewBox="0 0 1000 100" preserveAspectRatio="none">${out}<rect y="96" width="1000" height="4" fill="#151330"/>${lights}</svg>`;
   }
   const FISH = '<svg viewBox="0 0 40 24" aria-hidden="true"><path d="M4 12 Q12 2 26 6 L36 2 L33 12 L36 22 L26 18 Q12 22 4 12Z" fill="#e7a548" stroke="#a86a22" stroke-width="1.5"/><path d="M15 8 Q18 12 15 16 M20 7 Q23 12 20 17" stroke="#c9852f" fill="none"/><circle cx="10" cy="10.5" r="1.6" fill="#5a3410"/></svg>';
   const BAG = (color) => `<svg viewBox="0 0 20 22" width="18" height="20" aria-hidden="true"><path d="M6 7 Q10 0 14 7" stroke="#5a3410" stroke-width="2" fill="none"/><rect x="2" y="6" width="16" height="15" rx="2" fill="${color}" stroke="#5a3410"/></svg>`;
@@ -186,7 +220,8 @@
         t.y += (t.lane - t.y) * Math.min(1, dt * 2);   // 가게에서 돌아오면 원래 줄로
         if (t.x > 1.08) t.x = -0.08; else if (t.x < -0.08) t.x = 1.08;
       }
-      const cls = `team ${mode}${t.listen === "theirs" ? " rival" : ""}${t.dir < 0 ? " left" : ""}`;
+      const edge = t.x < 0.12 ? " edge-l" : t.x > 0.88 ? " edge-r" : "";  // 길 끝에서는 말풍선을 안쪽으로
+      const cls = `team ${mode}${t.listen === "theirs" ? " rival" : ""}${t.dir < 0 ? " left" : ""}${edge}`;
       if (t.el.className !== cls) t.el.className = cls;
       const tag = (t.bought && now >= t.buyUntil ? t.carry : "") || TAG[mode];
       const tagEl = t.el.querySelector(".tag");
@@ -208,9 +243,18 @@
   function showBubbles() {
     const now = Date.now();
     const fresh = (name) => { const b = state.bubbles[name]; return b && now - b.at < 12000 ? b.text : ""; };
-    for (const el of document.querySelectorAll(".person")) {
-      const say = el.querySelector(".say"), text = fresh(el.dataset.name);
-      if (say.textContent !== text) say.textContent = text;
+    // 한 팀에서는 가장 최근에 말한 사람의 말풍선만 띄운다(같이 온 사람끼리 말풍선이 겹치지 않게)
+    for (const t of Object.values(teams)) {
+      const people = [...t.el.querySelectorAll(".person")];
+      let last = null;
+      for (const el of people) {
+        const b = state.bubbles[el.dataset.name];
+        if (b && now - b.at < 12000 && (!last || b.at > last.at)) last = { ...b, el };
+      }
+      for (const el of people) {
+        const say = el.querySelector(".say"), text = last && last.el === el ? last.text : "";
+        if (say.textContent !== text) say.textContent = text;
+      }
     }
     for (const [id, name] of [["say-bunsin", BUNSIN], ["say-rival", RIVAL]]) {
       const text = fresh(name);
@@ -253,7 +297,7 @@
     if (ev.is_mine || ev.sender_type === "user") return; // 내가 보낸 말은 보낼 때 이미 그렸다
     const who = p.persona_name || (ev.sender_type === "world" || ev.sender_type === "system" ? "골목 소식" : "골목");
     const cls = who === BUNSIN ? "bunsin" : who === RIVAL ? "rival" : ev.sender_type === "inhabitant" ? "" : "news";
-    addMsg({ cls, who: cls === "news" ? "📣 골목 소식" : who === BUNSIN ? "나" : who, text: p.text, at });
+    addMsg({ cls, who: cls === "news" ? "골목 소식" : who === BUNSIN ? "나" : who, text: p.text, at });
     if (p.persona_name) { state.bubbles[p.persona_name] = { text: p.text, at: Date.now() }; showBubbles(); }
     if (cls === "news") scheduleRefresh();
   }
@@ -283,6 +327,7 @@
     state.refreshTimer = setTimeout(refresh, 600);
   }
 
+  drawSkyline();
   $("fig-me").innerHTML = personSvg({ name: "나", age: 30, apron: true });
   $("fig-rival").innerHTML = personSvg({ name: "왕사장", age: 55, apron: true, crown: true });
   $("rival-mold").innerHTML = FISH.repeat(6);
