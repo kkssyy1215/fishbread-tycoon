@@ -124,6 +124,8 @@ h1, h2, h3, .jua { font-family: "Jua", "BM JUA_OTF", "Apple SD Gothic Neo", sans
 .street:hover .go { opacity: 1; }
 .street .name { max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .street.done { filter: saturate(.55); }
+.char.payer .face { border-color: #e0a800; box-shadow: 0 0 0 2px #ffe08a; }
+.char.payer .label::after { content: " 💰"; }
 .street .decided {
   position: absolute; bottom: 6px; right: 6px; font-family: "Jua"; font-size: 12px;
   background: #fff7d6; border: 2px solid var(--choco); border-radius: 10px; padding: 0 6px;

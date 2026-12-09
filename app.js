@@ -49,10 +49,11 @@
   function walkerOf(c) { return c.props && c.props["번호"] != null; }
   function charHtml(c) {
     const p = c.props || {};
-    let cls = "char", face = FACE[p["번호"]] || "🙂", label = c.persona_name;
+    // 손님은 한 사람이 거주자 하나다. 얼굴은 거주자 시작 속성(얼굴), 이름표는 그 사람 이름
+    let cls = "char", face = p["얼굴"] || FACE[p["번호"]] || "🙂", label = c.persona_name;
     if (c.persona_name === BUNSIN) { cls += " me"; face = "🧑‍🍳"; label = "나의 분신"; }
     else if (c.persona_name === RIVAL) { cls += " rival"; face = "👑"; label = "왕사장"; }
-    else if (p["힌트"]) label = p["힌트"];
+    else if (num(p["결정"]) === 1) cls += " payer";
     const think = walkerOf(c) && num(p["고민"]) > 0 ? '<span class="think">💭</span>' : "";
     return `<div class="${cls}" title="${esc(c.persona_name)}">${think}<div class="face">${face}</div><div class="label">${esc(label)}</div></div>`;
   }
@@ -93,14 +94,18 @@
     for (const c of chars) (byPlace[c.place] ||= []).push(c);
     const meAt = chars.find((c) => c.persona_name === BUNSIN)?.place;
     let html = "";
-    const owner = {};
-    for (const c of chars) if (walkerOf(c)) owner[`spot_${c.props["번호"]}`] = c;
+    const team = {};  // spot → { name: 팀 이름, verdict: 결정하는 사람의 오늘결정 }
+    for (const c of chars) {
+      if (!walkerOf(c)) continue;
+      const t = (team[`spot_${c.props["번호"]}`] ||= { name: c.props["무리"] || c.persona_name, verdict: "" });
+      if (num(c.props["결정"]) === 1 || !t.verdict) t.verdict = c.props["오늘결정"] || t.verdict;
+    }
     for (let n = 1; n <= SPOTS; n += 1) {
       const key = `spot_${n}`;
       const here = byPlace[key] || [];
       const bubble = latestBubble(here);
-      const who = owner[key]?.persona_name || `${n}번 손님`;
-      const decided = DECIDED[owner[key]?.props?.["오늘결정"]] || "";
+      const who = team[key]?.name || `${n}번 손님`;
+      const decided = DECIDED[team[key]?.verdict] || "";
       html += `<div class="street${meAt === key ? " here" : ""}${decided ? " done" : ""}" data-who="${esc(who)}" role="button" tabindex="0" aria-label="${esc(who)}에게 분신 보내기">
         <span class="name">${esc(who)}</span><span class="go">찾아가기</span>
         ${decided ? `<span class="decided">${decided}</span>` : ""}
@@ -172,9 +177,16 @@
     try {
       state.scene = await SDK.getWorldScene(API);
       render();
+      showStatus();
     } catch (err) {
       setLive(false, "장면을 못 읽었어요");
     }
+  }
+  // 스트림이 붙어도 월드가 멈춰 있으면 「영업 중」으로 보이지 않게, 장면의 월드 상태로 표시한다
+  function showStatus() {
+    const status = state.scene?.world?.status;
+    if (status === "ACTIVE") setLive(true, "영업 중");
+    else setLive(false, status === "PAUSED" ? "잠시 쉬는 중" : "문 닫음");
   }
   function scheduleRefresh() {
     clearTimeout(state.refreshTimer);
@@ -205,7 +217,7 @@
     state.stream?.close?.();
     state.stream = SDK.streamWorldEvents(API, {
       fromSeq: state.lastSeq,
-      onOpen: () => setLive(true, "영업 중"),
+      onOpen: showStatus,
       onEvent,
       onError: () => setLive(false, "다시 잇는 중"),
     });
