@@ -22,37 +22,43 @@
   <div class="awning"></div>
 
   <main class="layout">
-    <!-- 우리 가게 -->
-    <section class="card" aria-label="우리 가게">
-      <h2>🏪 우리 가게</h2>
-      <div class="mold" id="mold" aria-label="붕어빵 틀"></div>
-      <div class="stats">
-        <div class="stat"><small>진열된 붕어빵</small><b id="stock">0</b>개</div>
-        <div class="stat"><small>굽는 중</small><b id="baking">0</b>개</div>
-        <div class="stat" id="wait-stat"><small>줄 선 손님</small><b id="waiting">0</b>팀</div>
-        <div class="stat"><small>놓친 손님</small><b id="missed">0</b>팀</div>
-        <div class="stat"><small>오늘 판 개수</small><b id="sold">0</b>개</div>
-        <div class="stat"><small>한 봉지 값</small><b id="price">1000</b>원</div>
+    <!-- 골목: 위는 사람들이 지나다니는 길, 아래는 두 붕어빵 가게 -->
+    <section class="card scene" aria-label="골목">
+      <div class="street" id="street">
+        <svg class="beams" id="beams" aria-hidden="true"></svg>
+        <div class="street-hint">지나가는 사람을 누르면 내가 가게에서 말을 걸어요</div>
       </div>
-      <div class="queue" id="queue" aria-label="줄 선 손님"></div>
-      <div class="row" style="margin-top:8px">
-        <button class="btn red" id="bake-btn">🔥 12개 굽기</button>
-      </div>
-      <div class="row" style="margin-top:8px">
-        <button class="btn small" data-say="한 봉지 값을 100원 내려">⬇ 값 내리기</button>
-        <button class="btn small" data-say="한 봉지 값을 100원 올려">⬆ 값 올리기</button>
-        <button class="btn small mint" data-say="지금 찾아간 손님에게 시식 하나 건네">🍡 시식</button>
-      </div>
-      <p class="tip">버튼은 분신에게 보내는 말이에요. 12개 굽기는 재료비 2,000원, 다음 점검 때 다 구워져요. 손님은 한 봉지(3개)씩 사 가고, 붕어빵 없이 3번 기다리면 옆집으로 가요.</p>
-    </section>
-
-    <!-- 골목 -->
-    <section class="card" aria-label="골목">
-      <h2>🛣️ 골목 <small style="font-family:'Gowun Dodum';font-size:12px;opacity:.7">손님 무리를 누르면 분신이 찾아가요</small></h2>
-      <div class="alley" id="alley"></div>
       <div class="shops">
-        <div class="shop ours"><h3>🏪 우리 가게 앞</h3><div class="chars" id="place-our_shop"></div></div>
-        <div class="shop theirs"><h3>👑 왕붕어 앞</h3><div class="chars" id="place-rival_shop"></div></div>
+        <div class="shop ours" id="shop-ours">
+          <div class="shop-awning"></div>
+          <div class="shop-sign">🐟 우리 가게</div>
+          <div class="counter">
+            <div class="keeper me"><div class="say" id="say-bunsin"></div><div class="face">🧑‍🍳</div><div class="name">나</div></div>
+            <div class="mold" id="mold" aria-label="붕어빵 틀"></div>
+            <div class="stats">
+              <div class="stat"><small>진열</small><b id="stock">0</b></div>
+              <div class="stat"><small>굽는 중</small><b id="baking">0</b></div>
+              <div class="stat" id="wait-stat"><small>기다림</small><b id="waiting">0</b></div>
+              <div class="stat"><small>놓침</small><b id="missed">0</b></div>
+              <div class="stat"><small>오늘 판</small><b id="sold">0</b></div>
+              <div class="stat"><small>한 봉지</small><b id="price">1000</b></div>
+            </div>
+          </div>
+          <div class="row tools">
+            <button class="btn red small" id="bake-btn">🔥 12개 굽기</button>
+            <button class="btn small" data-say="한 봉지 값을 100원 내려">⬇ 값 내리기</button>
+            <button class="btn small" data-say="한 봉지 값을 100원 올려">⬆ 값 올리기</button>
+            <button class="btn small mint" data-say="지금 말 거는 손님에게 시식 하나 건네">🍡 시식</button>
+          </div>
+        </div>
+        <div class="shop theirs">
+          <div class="shop-awning"></div>
+          <div class="shop-sign">👑 왕붕어</div>
+          <div class="counter">
+            <div class="keeper rival"><div class="say" id="say-rival"></div><div class="face">👑</div><div class="name">왕사장</div></div>
+            <p class="rival-note">옆집도 손님을 부르고 있어요. 오늘 왕붕어로 간 손님 <b id="rival-today">0</b>팀</p>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -67,10 +73,10 @@
           <span class="chip" data-fill="손님이 기다리면 바로 12개 구워">기다리면 굽기</span>
         </div>
         <div class="row">
-          <textarea id="say" placeholder="분신에게 시킬 말 (예: 지훈과 서연에게 가서 손 녹이라고 하나씩 권해)"></textarea>
+          <textarea id="say" placeholder="내가 할 일 (예: 지훈과 서연에게 손 녹이라고 하나씩 권해)"></textarea>
           <button class="btn" id="send-btn">보내기</button>
         </div>
-        <div class="hint">따옴표("…") 안의 말은 분신이 한 글자도 바꾸지 않고 그대로 해요.</div>
+        <div class="hint">따옴표("…") 안의 말은 한 글자도 바꾸지 않고 그대로 말해요.</div>
       </div>
     </section>
   </main>

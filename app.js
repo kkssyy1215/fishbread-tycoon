@@ -36,8 +36,8 @@
     if (button) button.disabled = true;
     try {
       await SDK.sendWorldMessage(API, `@${BUNSIN} ${body}`);
-      addMsg({ cls: "me", who: "사장님 → 분신", text: body });
-      toast("분신에게 전했어요");
+      addMsg({ cls: "me", who: "📝 내가 할 일", text: body });
+      toast("전했어요");
     } catch (err) {
       toast("전하지 못했어요: " + (err?.message || err));
     } finally {
@@ -46,17 +46,12 @@
   }
 
   // ── 그리기 ──
+  // 월드에서는 내가(분신) 손님 자리(spot_N)로 찾아가 말을 걸지만, 화면에서는 가게에 선 채 지나가는 손님에게 말을 거는 것처럼 보인다.
   function walkerOf(c) { return c.props && c.props["번호"] != null; }
-  function charHtml(c) {
-    const p = c.props || {};
-    // 손님은 한 사람이 거주자 하나다. 얼굴은 거주자 시작 속성(얼굴), 이름표는 그 사람 이름
-    let cls = "char", face = p["얼굴"] || FACE[p["번호"]] || "🙂", label = c.persona_name;
-    if (c.persona_name === BUNSIN) { cls += " me"; face = "🧑‍🍳"; label = "나의 분신"; }
-    else if (c.persona_name === RIVAL) { cls += " rival"; face = "👑"; label = "왕사장"; }
-    else if (num(p["결정"]) === 1) cls += " payer";
-    const think = walkerOf(c) && num(p["고민"]) > 0 ? '<span class="think">💭</span>' : "";
-    return `<div class="${cls}" title="${esc(c.persona_name)}">${think}<div class="face">${face}</div><div class="label">${esc(label)}</div></div>`;
-  }
+  const SHOP_X = { "우리 가게": 0.3, "왕붕어": 0.8 };   // 길 아래 가게 문 위치(길 너비 비율)
+  const LANES = [0.32, 0.47, 0.62, 0.77];               // 걷는 줄(길 높이 비율)
+  const teams = {};                                     // 번호 → { el, x, y, dir, speed, members, mode, ... }
+  let lastFrame = 0;
 
   function renderShop(shop, rival) {
     const sp = shop?.props || {}, rp = rival?.props || {};
@@ -68,6 +63,7 @@
     $("cash").textContent = won(sp["금고"]);
     $("our-guests").textContent = num(sp["손님"]);
     $("rival-guests").textContent = num(rp["손님"]);
+    $("rival-today").textContent = num(rp["손님"]);
     $("wins").textContent = num(sp["승리일수"]);
     $("stock").textContent = num(sp["재고"]);
     $("baking").textContent = num(sp["굽는중"]);
@@ -75,10 +71,7 @@
     $("missed").textContent = num(sp["놓친손님"]);
     $("sold").textContent = num(sp["판매"]);
     $("price").textContent = won(sp["가격"]);
-    const waiting = num(sp["대기"]);
-    $("wait-stat").classList.toggle("warn", waiting > 0 && num(sp["재고"]) < 3);
-    $("queue").textContent = waiting ? "🧍".repeat(Math.min(waiting, 12)) + (waiting > 12 ? ` +${waiting - 12}` : "") : "";
-    // 틀 12칸: 굽는 중 → 지글지글, 진열 → 노릇노릇
+    $("wait-stat").classList.toggle("warn", num(sp["대기"]) > 0 && num(sp["재고"]) < 3);
     const baking = num(sp["굽는중"]), stock = num(sp["재고"]);
     let slots = "";
     for (let i = 0; i < 12; i += 1) {
@@ -88,50 +81,114 @@
     $("mold").innerHTML = slots;
   }
 
-  function renderAlley() {
+  // 장면이 바뀔 때: 팀 묶기, 팀마다 지금 할 일(걷기·고민·듣기·사러 가기·지나감) 정하기
+  function syncTeams() {
     const chars = state.scene?.characters || [];
-    const byPlace = {};
-    for (const c of chars) (byPlace[c.place] ||= []).push(c);
-    const meAt = chars.find((c) => c.persona_name === BUNSIN)?.place;
-    let html = "";
-    const team = {};  // spot → { name: 팀 이름, verdict: 결정하는 사람의 오늘결정 }
-    for (const c of chars) {
-      if (!walkerOf(c)) continue;
-      const t = (team[`spot_${c.props["번호"]}`] ||= { name: c.props["무리"] || c.persona_name, verdict: "" });
-      if (num(c.props["결정"]) === 1 || !t.verdict) t.verdict = c.props["오늘결정"] || t.verdict;
+    const street = $("street");
+    const placeOf = (name) => chars.find((c) => c.persona_name === name)?.place;
+    const meAt = placeOf(BUNSIN), rivalAt = placeOf(RIVAL);
+    const groups = {};
+    for (const c of chars) if (walkerOf(c)) (groups[c.props["번호"]] ||= []).push(c);
+    for (const [no, members] of Object.entries(groups)) {
+      members.sort((x, y) => num(y.props["결정"]) - num(x.props["결정"]));  // 결정하는 사람이 앞
+      let t = teams[no];
+      if (!t) {
+        const el = document.createElement("div");
+        el.className = "team walking";
+        el.tabIndex = 0;
+        el.setAttribute("role", "button");
+        street.appendChild(el);
+        // 줄마다 방향·속도가 같고 팀 간격이 일정해 걷는 동안 서로 겹치지 않는다.
+        // shortcut: 멈춘 팀(고민·듣기)은 같은 줄 뒷팀이 지나쳐 겹칠 수 있다. 거슬리면 뒷팀도 멈추게
+        const lane = (no - 1) % LANES.length, slot = Math.floor((no - 1) / LANES.length);
+        t = teams[no] = { el, x: slot * 0.2 + lane * 0.05, lane: LANES[lane], dir: lane % 2 ? -1 : 1,
+          speed: 0.02 + lane * 0.004, bought: false, buyUntil: 0 };
+        t.y = t.lane;
+      }
+      const payer = members[0], p = payer.props;
+      const verdict = members.map((c) => c.props["오늘결정"]).find(Boolean)
+        || (payer.place === "our_shop" ? "우리 가게" : payer.place === "rival_shop" ? "왕붕어" : "");
+      if (!verdict) t.bought = false;  // 새 날
+      t.name = p["무리"] || payer.persona_name;
+      t.verdict = verdict;
+      t.listen = meAt === `spot_${no}` ? "ours" : rivalAt === `spot_${no}` ? "theirs" : "";
+      t.thinking = members.some((c) => num(c.props["고민"]) > 0);
+      t.el.dataset.who = t.name;
+      t.el.setAttribute("aria-label", `${t.name}에게 말 걸기`);
+      t.el.innerHTML = members.map((c) => `<div class="person${num(c.props["결정"]) === 1 ? " payer" : ""}" data-name="${esc(c.persona_name)}">
+          <div class="say"></div><span class="ear">👂</span>
+          <div class="face">${esc(c.props["얼굴"] || FACE[no] || "🙂")}</div><div class="name">${esc(c.persona_name)}</div></div>`).join("")
+        + '<div class="tag"></div>';
+      t.members = members.map((c) => c.persona_name);
     }
-    for (let n = 1; n <= SPOTS; n += 1) {
-      const key = `spot_${n}`;
-      const here = byPlace[key] || [];
-      const bubble = latestBubble(here);
-      const who = team[key]?.name || `${n}번 손님`;
-      const decided = DECIDED[team[key]?.verdict] || "";
-      html += `<div class="street${meAt === key ? " here" : ""}${decided ? " done" : ""}" data-who="${esc(who)}" role="button" tabindex="0" aria-label="${esc(who)}에게 분신 보내기">
-        <span class="name">${esc(who)}</span><span class="go">찾아가기</span>
-        ${decided ? `<span class="decided">${decided}</span>` : ""}
-        <div class="chars">${here.map(charHtml).join("")}</div>
-        ${bubble ? `<div class="bubble"><b>${esc(bubble.who)}</b> ${esc(bubble.text)}</div>` : ""}
-      </div>`;
-    }
-    $("alley").innerHTML = html;
-    $("place-our_shop").innerHTML = (byPlace.our_shop || []).map(charHtml).join("") || '<small style="opacity:.6">아직 손님이 없어요</small>';
-    $("place-rival_shop").innerHTML = (byPlace.rival_shop || []).map(charHtml).join("") || '<small style="opacity:.6">조용해요</small>';
+    showBubbles();
   }
 
-  function latestBubble(chars) {
-    const now = Date.now();
-    let best = null;
-    for (const c of chars) {
-      const b = state.bubbles[c.persona_name];
-      if (b && now - b.at < 25000 && (!best || b.at > best.at)) best = { ...b, who: c.persona_name };
+  function modeOf(t, now) {
+    if (t.verdict in SHOP_X && !t.bought) return now < t.buyUntil ? "buying" : "toShop";
+    if (t.verdict === "지나감") return "passed";
+    if (t.listen) return "listening";
+    if (t.thinking) return "thinking";
+    return "walking";
+  }
+  const TAG = { thinking: "💭", buying: "🐟💰", toShop: "", listening: "", passed: "🚶", walking: "" };
+
+  function frame(ts) {
+    const dt = Math.min(0.1, (ts - (lastFrame || ts)) / 1000);
+    lastFrame = ts;
+    const street = $("street"), W = street.clientWidth, H = street.clientHeight;
+    let beams = "";
+    for (const t of Object.values(teams)) {
+      const now = Date.now();
+      let mode = modeOf(t, now);
+      if (mode === "toShop") {   // 가게 문 앞으로 걸어간다
+        const tx = SHOP_X[t.verdict], ty = 0.86;
+        const dx = tx - t.x, dy = ty - t.y, d = Math.hypot(dx, dy);
+        if (d < 0.01) { t.buyUntil = now + 3000; t.bought = true; t.carry = t.verdict === "우리 가게" ? "🐟" : "👑"; mode = "buying"; }
+        else { const step = Math.min(d, 0.08 * dt * 3); t.x += (dx / d) * step; t.y += (dy / d) * step; t.dir = dx >= 0 ? 1 : -1; }
+      } else if (mode === "buying") {
+        // 문 앞에서 산다(제자리)
+      } else if (mode === "walking" || mode === "passed") {
+        t.x += t.dir * t.speed * (mode === "passed" ? 2 : 1) * dt;
+        t.y += (t.lane - t.y) * Math.min(1, dt * 2);   // 가게에서 돌아오면 원래 줄로
+        if (t.x > 1.08) t.x = -0.08; else if (t.x < -0.08) t.x = 1.08;
+      }
+      const cls = `team ${mode}${t.listen === "theirs" ? " rival" : ""}${t.dir < 0 ? " left" : ""}`;
+      if (t.el.className !== cls) t.el.className = cls;
+      const tag = (t.bought && now >= t.buyUntil ? t.carry : "") || TAG[mode];
+      const tagEl = t.el.querySelector(".tag");
+      if (tagEl && tagEl.textContent !== tag) tagEl.textContent = tag;
+      const px = t.x * W - t.el.offsetWidth / 2, py = t.y * H - t.el.offsetHeight;
+      t.el.style.transform = `translate(${px}px, ${py}px)`;
+      t.el.style.zIndex = String(2 + Math.round(t.y * 10));
+      if (t.listen) {  // 가게에서 이 손님에게 말이 가는 선
+        const sx = (t.listen === "ours" ? SHOP_X["우리 가게"] : SHOP_X["왕붕어"]) * W;
+        beams += `<path class="beam ${t.listen}" d="M${sx},${H} Q${(sx + t.x * W) / 2},${H * 0.6} ${t.x * W},${py + 20}"/>`;
+      }
     }
-    return best;
+    const svg = $("beams");
+    if (svg.innerHTML !== beams) svg.innerHTML = beams;
+    requestAnimationFrame(frame);
+  }
+
+  // 말풍선: 손님은 머리 위, 나와 왕사장은 가게 카운터 위
+  function showBubbles() {
+    const now = Date.now();
+    const fresh = (name) => { const b = state.bubbles[name]; return b && now - b.at < 12000 ? b.text : ""; };
+    for (const el of document.querySelectorAll(".person")) {
+      const say = el.querySelector(".say"), text = fresh(el.dataset.name);
+      if (say.textContent !== text) say.textContent = text;
+    }
+    for (const [id, name] of [["say-bunsin", BUNSIN], ["say-rival", RIVAL]]) {
+      const text = fresh(name);
+      if ($(id).textContent !== text) { $(id).textContent = text; $(id).parentElement.classList.toggle("talking", !!text); }
+    }
   }
 
   function render() {
     const objs = state.scene?.objects || [];
     renderShop(objs.find((o) => o.key === "shop"), objs.find((o) => o.key === "rival"));
-    renderAlley();
+    syncTeams();
   }
 
   // ── 소식 ──
@@ -163,8 +220,8 @@
     if (ev.is_mine || ev.sender_type === "user") return; // 내가 보낸 말은 보낼 때 이미 그렸다
     const who = p.persona_name || (ev.sender_type === "world" || ev.sender_type === "system" ? "골목 소식" : "골목");
     const cls = who === BUNSIN ? "bunsin" : who === RIVAL ? "rival" : ev.sender_type === "inhabitant" ? "" : "news";
-    addMsg({ cls, who: cls === "news" ? "📣 골목 소식" : who, text: p.text, at });
-    if (p.persona_name) { state.bubbles[p.persona_name] = { text: p.text, at: Date.now() }; renderAlley(); }
+    addMsg({ cls, who: cls === "news" ? "📣 골목 소식" : who === BUNSIN ? "나" : who, text: p.text, at });
+    if (p.persona_name) { state.bubbles[p.persona_name] = { text: p.text, at: Date.now() }; showBubbles(); }
     if (cls === "news") scheduleRefresh();
   }
 
@@ -210,7 +267,8 @@
     state.lastSeq = Math.max(state.lastSeq, num(state.scene?.last_seq));
     connect();
     setInterval(refresh, 8000);   // 월드 스텝 결과(틱·재고)를 놓치지 않게
-    setInterval(renderAlley, 5000); // 말풍선 지우기
+    setInterval(showBubbles, 2000); // 말풍선 지우기
+    requestAnimationFrame(frame);
   }
 
   function connect() {
@@ -241,13 +299,14 @@
     box.value = c.dataset.fill === '"' ? `"${box.value}"` : (box.value ? box.value + " " : "") + c.dataset.fill;
     box.focus();
   }));
-  $("alley").addEventListener("click", (e) => {
-    const st = e.target.closest(".street");
-    if (st) tellBunsin(`${st.dataset.who}에게 가`);
+  // 지나가는 손님을 누르면 내가 말을 건다(월드에서는 그 손님 자리로 찾아가기)
+  $("street").addEventListener("click", (e) => {
+    const team = e.target.closest(".team");
+    if (team) tellBunsin(`${team.dataset.who}에게 가`);
   });
-  $("alley").addEventListener("keydown", (e) => {
-    const st = e.target.closest(".street");
-    if (st && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); tellBunsin(`${st.dataset.who}에게 가`); }
+  $("street").addEventListener("keydown", (e) => {
+    const team = e.target.closest(".team");
+    if (team && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); tellBunsin(`${team.dataset.who}에게 가`); }
   });
   $("start-btn").addEventListener("click", async (e) => {
     e.currentTarget.disabled = true;
