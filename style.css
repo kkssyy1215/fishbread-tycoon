@@ -187,10 +187,39 @@ b { font-weight: 400; font-family: var(--display); }
 }
 .booth::before { left: 0; } .booth::after { right: 0; }
 .keeper { position: relative; flex: none; }
-.keeper .fig { width: 56px; height: 118px; }
-.keeper .say { left: 0; transform: none; bottom: calc(100% - 6px); animation: none; }
-.keeper .say::after { left: 24px; }
-.keeper.talking .fig { animation: hop .3s ease-out 4 alternate; }
+.keeper { margin-bottom: -12px; }  /* 허리 아래는 간판 뒤로 숨어 가판 뒤에 선 것처럼 */
+.keeper .say { left: 0; transform: none; bottom: calc(100% - 2px); animation: rise .25s ease-out; }
+.keeper .say::after { left: 30px; }
+.kfig { display: block; width: 96px; height: 111px; overflow: visible; filter: drop-shadow(0 3px 0 #0004); }
+.kfig .k-all { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 3.2s ease-in-out infinite; }
+.kfig .k-head { transform-box: fill-box; transform-origin: 50% 90%; transition: transform .3s; }
+.kfig .k-eyes { transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite; }
+.kfig .k-arm { transform-box: view-box; transition: transform .35s cubic-bezier(.3, 1.5, .5, 1); }
+.kfig .k-arm.l { transform-origin: 16.5px 66px; }
+.kfig .k-arm.r { transform-origin: 73.5px 66px; transform: rotate(-38deg); animation: flip 5.5s ease-in-out infinite; }
+.keeper.rival .k-arm.l { transform-origin: 12.5px 66px; }
+.keeper.rival .k-arm.r { transform-origin: 77.5px 66px; animation-delay: -2.4s; }
+.keeper.rival .k-all, .keeper.rival .k-eyes { animation-delay: -1.7s; }
+.kfig .k-happy, .kfig .k-open, .kfig .k-sweat, .kfig .k-bag { opacity: 0; }
+/* 굽는 중: 꼬챙이로 바쁘게 뒤집는다 */
+.keeper.baking .k-arm.r { animation: flip-fast .55s ease-in-out infinite alternate; }
+/* 손님 부르기: 왼손을 흔들고 입을 크게 벌린다 */
+.keeper.talking .k-arm.l { animation: wave .42s ease-in-out infinite alternate; }
+.keeper.talking .k-smile { opacity: 0; }
+.keeper.talking .k-open { opacity: 1; }
+.keeper.talking .k-head { transform: rotate(-6deg); }
+/* 손님이 사면: 봉투를 내밀고 눈웃음 */
+.keeper.serving .k-arm.r { animation: none; transform: rotate(-82deg); }
+.keeper.serving .k-bag, .keeper.serving .k-happy { opacity: 1; }
+.keeper.serving .k-eyes { opacity: 0; }
+/* 손님이 기다리는데 붕어빵이 모자람: 식은땀 */
+.keeper.worried .k-sweat { opacity: 1; animation: drip 1.6s ease-in infinite; }
+@keyframes breathe { 50% { transform: scaleY(1.018); } }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes flip { 0%, 78%, 100% { transform: rotate(-38deg); } 84% { transform: rotate(-62deg); } 90% { transform: rotate(-28deg); } }
+@keyframes flip-fast { from { transform: rotate(-30deg); } to { transform: rotate(-62deg); } }
+@keyframes wave { from { transform: rotate(138deg); } to { transform: rotate(168deg); } }
+@keyframes drip { from { transform: translateY(-2px); } to { transform: translateY(6px); opacity: 0; } }
 .grill { position: relative; flex: 1; display: flex; align-items: flex-end; }
 .mold {
   flex: 1; max-width: 280px; padding: 6px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;

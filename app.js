@@ -72,6 +72,10 @@
     $("price-board").textContent = won(sp["가격"]);
     $("wait-stat").classList.toggle("warn", num(sp["대기"]) > 0 && num(sp["재고"]) < 3);
     const baking = num(sp["굽는중"]), stock = num(sp["재고"]);
+    const me = document.querySelector(".keeper.me");
+    me.classList.toggle("baking", baking > 0);
+    me.classList.toggle("worried", num(sp["대기"]) > 0 && stock < 3);
+    document.querySelector(".keeper.rival").classList.toggle("baking", num(rp["굽는중"]) > 0);
     let slots = "";
     for (let i = 0; i < 12; i += 1) {
       const cls = i < baking ? "slot baking" : i < baking + stock ? "slot ready" : "slot";
@@ -117,6 +121,64 @@
       <circle cx="17" cy="16" r=".45" fill="#fff"/><circle cx="24" cy="16" r=".45" fill="#fff"/>
       <path d="M18 20.3 Q20 21.8 22 20.3" stroke="#8a4a2a" stroke-width="1.1" fill="none" stroke-linecap="round"/>
       <ellipse cx="14.3" cy="19.4" rx="1.9" ry="1.3" fill="#ff9a8f" opacity=".55"/><ellipse cx="25.7" cy="19.4" rx="1.9" ry="1.3" fill="#ff9a8f" opacity=".55"/>
+    </svg>`;
+  }
+  // 가게 사장님: 가판 뒤에 선 상반신. 왼팔은 손님 부를 때 흔들고, 오른팔은 꼬챙이·집게로 붕어빵을 뒤집거나 봉투를 건넨다
+  function keeperSvg(rival) {
+    const O = 'stroke="#2b1d14" stroke-width="1.8" stroke-linejoin="round"';
+    const skin = rival ? "#efc4a0" : "#f6d3b3";
+    const cloth = rival ? "url(#k-check)" : "#f2b134", toshi = rival ? "#2f3d6b" : "#f18bb0";
+    const dy = rival ? 3 : 0;   // 왕사장은 콧수염 때문에 입이 조금 아래
+    const arm = (side, x) => `<g class="k-arm ${side}">
+        ${side === "r" ? (rival
+          ? `<path d="M${x + 5.5} 95 L${x + 20} 108 M${x + 5.5} 95 L${x + 17} 111" stroke="#9aa3ad" stroke-width="2.4" stroke-linecap="round"/>`
+          : `<path d="M${x + 5.5} 95 L${x + 18} 112" stroke="#9aa3ad" stroke-width="2.2" stroke-linecap="round"/>`) : ""}
+        <rect x="${x}" y="62" width="11" height="30" rx="5.5" fill="${cloth}" ${O}/>
+        <rect x="${x - 0.5}" y="80" width="12" height="10" rx="3" fill="${toshi}" ${O}/>
+        <circle cx="${x + 5.5}" cy="95" r="5" fill="${skin}" ${O}/>
+        ${side === "r" ? `<g class="k-bag"><path d="M${x - 1} 98 h13 l1.5 15 h-16z" fill="#f3d9a8" ${O}/><path d="M${x + 2} 98 q3.5 -6 7 0" stroke="#2b1d14" stroke-width="1.6" fill="none"/></g>` : ""}
+      </g>`;
+    const torso = rival
+      ? `<path d="M8 104 Q6 80 16 66 Q24 60 33 59 L57 59 Q66 60 74 66 Q84 80 82 104 Z" fill="url(#k-check)" ${O}/>
+         <path d="M8 104 Q6 80 16 66 Q24 60 33 59 L38 59 L40 104Z M82 104 Q84 80 74 66 Q66 60 57 59 L52 59 L50 104Z" fill="#c9372c" ${O}/>
+         <path d="M12 78 H39 M10 90 H40 M51 78 H78 M50 90 H80" stroke="#0003" stroke-width="1.5"/>
+         <path d="M37 60 Q45 71 53 60" stroke="#f2c230" stroke-width="2" fill="none"/>
+         <circle cx="65" cy="83" r="7.5" fill="#f2c230" ${O}/><text x="65" y="86.5" text-anchor="middle" font-size="10" font-weight="700" fill="#7a3a10">王</text>`
+      : `<path d="M14 104 L15 74 Q17 62 31 60 L59 60 Q73 62 75 74 L76 104 Z" fill="#f2b134" ${O}/>
+         <rect x="36" y="55" width="18" height="8" rx="3.5" fill="#d9952a" ${O}/>
+         <path d="M30 66 L60 66 L62 104 L28 104Z" fill="#fffaf0" ${O}/><rect x="30.5" y="66.5" width="29" height="4" fill="#e2473b"/>
+         <path d="M31 66 L37 57 M59 66 L53 57" stroke="#fffaf0" stroke-width="3"/>
+         <path d="M4 12 Q12 2 26 6 L36 2 L33 12 L36 22 L26 18 Q12 22 4 12Z" transform="translate(36 81) scale(.5)" fill="#e7a548" stroke="#a86a22" stroke-width="2.4"/>`;
+    const head = rival
+      ? `<path d="M25 33 Q21 29 26 26 Q25 21 31 21 Q29 27 32 31 Q28 30 25 33Z M65 33 Q69 29 64 26 Q65 21 59 21 Q61 27 58 31 Q62 30 65 33Z" fill="#6b6b6b" ${O}/>
+         <ellipse cx="38" cy="22" rx="5" ry="2.4" fill="#fff" opacity=".45"/>
+         <g transform="rotate(-9 45 14)"><path d="M33 17 L35 5 L40 10.5 L45 2 L50 10.5 L55 5 L57 17 Z" fill="#f2c230" ${O}/><circle cx="45" cy="12.5" r="1.9" fill="#e2473b"/></g>
+         <path d="M32 29 L41 31 M49 31 L58 29" stroke="#3a3a3a" stroke-width="3.2" stroke-linecap="round"/>
+         <path d="M36 52 Q45 56 54 52" stroke="#0004" stroke-width="1.4" fill="none"/>`
+      : `<path d="M27 33 Q26 18 45 16 Q64 18 63 33 Q58 26 45 27 Q32 26 27 33Z" fill="#3a2618" ${O}/>
+         <path d="M25.5 30 Q25 13 45 12 Q65 13 64.5 30 Q45 23 25.5 30Z" fill="#e2473b" ${O}/>
+         <circle cx="36" cy="19" r="1.3" fill="#fff"/><circle cx="45" cy="16" r="1.3" fill="#fff"/><circle cx="54" cy="19" r="1.3" fill="#fff"/><circle cx="40" cy="24" r="1.1" fill="#fff"/><circle cx="51" cy="24" r="1.1" fill="#fff"/>
+         <path d="M62 21 L72 15 L70 23Z M62 24 L71 28 L63 30Z" fill="#e2473b" ${O}/>
+         <path d="M34 29.5 Q38 27.5 41 29.5 M49 29.5 Q52 27.5 56 29.5" stroke="#3a2618" stroke-width="1.7" fill="none" stroke-linecap="round"/>`;
+    return `<svg class="kfig" viewBox="0 0 90 104" aria-hidden="true">
+      ${rival ? '<defs><pattern id="k-check" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#e9e3d6"/><path d="M0 .5H6M0 3.5H6M.5 0V6M3.5 0V6" stroke="#9fb3c8"/></pattern></defs>' : ""}
+      <g class="k-all">
+        <rect x="39" y="48" width="12" height="13" fill="${skin}" ${O}/>
+        ${torso}
+        <g class="k-head">
+          <circle cx="26.5" cy="37" r="4.5" fill="${skin}" ${O}/><circle cx="63.5" cy="37" r="4.5" fill="${skin}" ${O}/>
+          <circle cx="45" cy="34" r="19" fill="${skin}" ${O}/>
+          ${head}
+          <g class="k-eyes"><ellipse cx="38" cy="36" rx="2.4" ry="${rival ? 2 : 3}" fill="#2b1d14"/><ellipse cx="52" cy="36" rx="2.4" ry="${rival ? 2 : 3}" fill="#2b1d14"/><circle cx="38.8" cy="35" r=".9" fill="#fff"/><circle cx="52.8" cy="35" r=".9" fill="#fff"/></g>
+          <path class="k-happy" d="M35.5 37 Q38 33 40.5 37 M49.5 37 Q52 33 54.5 37" stroke="#2b1d14" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <ellipse cx="32" cy="42" rx="3.2" ry="2" fill="#ff8f86" opacity=".55"/><ellipse cx="58" cy="42" rx="3.2" ry="2" fill="#ff8f86" opacity=".55"/>
+          <path class="k-smile" d="M40 ${43.5 + dy} Q45 ${47.5 + dy} 50 ${43.5 + dy}" stroke="#7a3a1a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <g class="k-open"><path d="M40 ${43 + dy} Q45 ${52 + dy} 50 ${43 + dy} Z" fill="#7a2a1a" ${O}/><ellipse cx="45" cy="${47.8 + dy}" rx="2.6" ry="1.4" fill="#ff8f86"/></g>
+          ${rival ? `<path d="M35 43 Q40 38.5 45 42 Q50 38.5 55 43 Q50 46.5 45 44.5 Q40 46.5 35 43Z" fill="#3b2a20" ${O}/>` : ""}
+          <path class="k-sweat" d="M30 24 Q26 31 30 33 Q34 31 30 24Z" fill="#8fd3ff" ${O}/>
+        </g>
+        ${arm("l", rival ? 7 : 11)}${arm("r", rival ? 72 : 68)}
+      </g>
     </svg>`;
   }
   // 골목 건물: 창문에 불 켜진 실루엣과 전구 줄(같은 모양이 늘 나오게 고정 씨앗)
@@ -211,7 +273,7 @@
       if (mode === "toShop") {   // 가게 문 앞으로 걸어간다
         const tx = SHOP_X[t.verdict], ty = 0.99;
         const dx = tx - t.x, dy = ty - t.y, d = Math.hypot(dx, dy);
-        if (d < 0.01) { t.buyUntil = now + 3000; t.bought = true; t.carry = BAG(t.verdict === "우리 가게" ? "#f08a2c" : "#7a5cc4"); mode = "buying"; }
+        if (d < 0.01) { t.buyUntil = now + 3000; t.bought = true; t.carry = BAG(t.verdict === "우리 가게" ? "#f08a2c" : "#7a5cc4"); mode = "buying"; serve(t.verdict); }
         else { const step = Math.min(d, 0.08 * dt * 3); t.x += (dx / d) * step; t.y += (dy / d) * step; t.dir = dx >= 0 ? 1 : -1; }
       } else if (mode === "buying") {
         // 문 앞에서 산다(제자리)
@@ -260,6 +322,13 @@
       const text = fresh(name);
       if ($(id).textContent !== text) { $(id).textContent = text; $(id).parentElement.classList.toggle("talking", !!text); }
     }
+  }
+
+  function serve(shop) {
+    const k = document.querySelector(shop === "우리 가게" ? ".keeper.me" : ".keeper.rival");
+    k.classList.add("serving");
+    clearTimeout(k.serveTimer);
+    k.serveTimer = setTimeout(() => k.classList.remove("serving"), 2600);
   }
 
   function render() {
@@ -328,8 +397,8 @@
   }
 
   drawSkyline();
-  $("fig-me").innerHTML = personSvg({ name: "나", age: 30, apron: true });
-  $("fig-rival").innerHTML = personSvg({ name: "왕사장", age: 55, apron: true, crown: true });
+  $("fig-me").innerHTML = keeperSvg(false);
+  $("fig-rival").innerHTML = keeperSvg(true);
   $("rival-mold").innerHTML = FISH.repeat(6);
 
   // ── 시작 ──
