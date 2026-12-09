@@ -1,0 +1,103 @@
+/* ── 포장마차 두 곳 ── */
+.shops {
+  display: grid; grid-template-columns: 1.25fr 1fr; gap: 28px; padding: 4px 24px 10px; position: relative; z-index: 2;
+  background: linear-gradient(var(--pave), #3a3752);
+}
+.stall {
+  position: relative; display: grid; grid-template: "awn awn" auto "booth chalk" 1fr "board chalk" auto / minmax(0, 1fr) auto;
+  column-gap: 14px; --a: #e2473b; --b: #ffd166; --board: #f08a2c;
+}
+.stall.theirs { --a: #7a5cc4; --b: #f4f2ff; --board: #b8423a; }
+.glow { position: absolute; left: -10%; right: 20%; top: 10px; bottom: -20px; pointer-events: none; background: radial-gradient(ellipse at 50% 40%, #ffb54760, transparent 65%); }
+.stall.theirs .glow { background: radial-gradient(ellipse at 50% 40%, #b48cff45, transparent 65%); }
+.awn {
+  grid-area: awn; position: relative; height: 38px; margin: 0 -10px; border: 3px solid var(--ink); border-bottom: 0;
+  background: linear-gradient(#fff3, transparent 60%), repeating-linear-gradient(90deg, var(--a) 0 36px, var(--b) 36px 72px);
+}
+.awn::after { /* 물결 끝단 */
+  content: ""; position: absolute; left: 0; right: 0; bottom: -17px; height: 17px;
+  background:
+    radial-gradient(circle at 18px 0, var(--a) 16px, transparent 17px) 0 0 / 72px 17px repeat-x,
+    radial-gradient(circle at 54px 0, var(--b) 16px, transparent 17px) 0 0 / 72px 17px repeat-x;
+}
+.awn { border-radius: 8px 8px 0 0; }
+.bulb {
+  position: absolute; top: 40px; left: 46%; width: 15px; height: 19px; z-index: 3;
+  background: radial-gradient(circle at 40% 35%, #fff8d0, #ffd24d); border: 2px solid var(--ink); border-radius: 50% 50% 45% 45%;
+  box-shadow: 0 0 22px 10px #ffd24d77; animation: glow 3s ease-in-out infinite;
+}
+.stall.theirs .bulb { background: radial-gradient(circle at 40% 35%, #fff, #d8c8ff); box-shadow: 0 0 22px 10px #b48cff66; }
+.bulb::before { content: ""; position: absolute; left: 4.5px; top: -12px; width: 2px; height: 10px; background: var(--ink); }
+@keyframes glow { 50% { box-shadow: 0 0 30px 14px #ffd24d99; } }
+.booth { grid-area: booth; position: relative; display: flex; align-items: flex-end; gap: 12px; padding: 26px 18px 0; min-height: 120px; }
+.booth::before, .booth::after { /* 기둥 */
+  content: ""; position: absolute; top: -4px; bottom: -6px; width: 8px; background: linear-gradient(90deg, #e7e2d8, #a9a39a); border: 2px solid var(--ink); border-radius: 3px;
+}
+.booth::before { left: 0; } .booth::after { right: 0; }
+.keeper { position: relative; flex: none; }
+.keeper { margin-bottom: -12px; }  /* 허리 아래는 간판 뒤로 숨어 가판 뒤에 선 것처럼 */
+.keeper .say { left: 0; transform: none; bottom: calc(100% - 2px); animation: rise .25s ease-out; }
+.keeper .say::after { left: 30px; }
+.kfig { display: block; width: 96px; height: 111px; overflow: visible; filter: drop-shadow(0 3px 0 #0004); }
+.kfig .k-all { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 3.2s ease-in-out infinite; }
+.kfig .k-head { transform-box: fill-box; transform-origin: 50% 90%; transition: transform .3s; }
+.kfig .k-eyes { transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite; }
+.kfig .k-arm { transform-box: view-box; transition: transform .35s cubic-bezier(.3, 1.5, .5, 1); }
+.kfig .k-arm.l { transform-origin: 16.5px 66px; }
+.kfig .k-arm.r { transform-origin: 73.5px 66px; transform: rotate(-38deg); animation: flip 5.5s ease-in-out infinite; }
+.keeper.rival .k-arm.l { transform-origin: 12.5px 66px; }
+.keeper.rival .k-arm.r { transform-origin: 77.5px 66px; animation-delay: -2.4s; }
+.keeper.rival .k-all, .keeper.rival .k-eyes { animation-delay: -1.7s; }
+.kfig .k-happy, .kfig .k-open, .kfig .k-sweat, .kfig .k-bag { opacity: 0; }
+/* 굽는 중: 꼬챙이로 바쁘게 뒤집는다 */
+.keeper.baking .k-arm.r { animation: flip-fast .55s ease-in-out infinite alternate; }
+/* 손님 부르기: 왼손을 흔들고 입을 크게 벌린다 */
+.keeper.talking .k-arm.l { animation: wave .42s ease-in-out infinite alternate; }
+.keeper.talking .k-smile { opacity: 0; }
+.keeper.talking .k-open { opacity: 1; }
+.keeper.talking .k-head { transform: rotate(-6deg); }
+/* 손님이 사면: 봉투를 내밀고 눈웃음 */
+.keeper.serving .k-arm.r { animation: none; transform: rotate(-82deg); }
+.keeper.serving .k-bag, .keeper.serving .k-happy { opacity: 1; }
+.keeper.serving .k-eyes { opacity: 0; }
+/* 손님이 기다리는데 붕어빵이 모자람: 식은땀 */
+.keeper.worried .k-sweat { opacity: 1; animation: drip 1.6s ease-in infinite; }
+@keyframes breathe { 50% { transform: scaleY(1.018); } }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes flip { 0%, 78%, 100% { transform: rotate(-38deg); } 84% { transform: rotate(-62deg); } 90% { transform: rotate(-28deg); } }
+@keyframes flip-fast { from { transform: rotate(-30deg); } to { transform: rotate(-62deg); } }
+@keyframes wave { from { transform: rotate(138deg); } to { transform: rotate(168deg); } }
+@keyframes drip { from { transform: translateY(-2px); } to { transform: translateY(6px); opacity: 0; } }
+.grill { position: relative; flex: 1; display: flex; align-items: flex-end; }
+.mold {
+  flex: 1; max-width: 280px; padding: 6px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
+  background: linear-gradient(#4a4a4a, #2c2c2c); border: 3px solid var(--ink); border-radius: 10px 10px 4px 4px; box-shadow: 0 0 18px #ff8a3d55;
+}
+#rival-mold { grid-template-columns: repeat(3, 1fr); max-width: 130px; }
+#rival-mold svg { width: 100%; }
+.slot { aspect-ratio: 1.6; border-radius: 40%; background: #1d1d1d; display: grid; place-items: center; padding: 2px; box-shadow: inset 0 2px 3px #000a; }
+.slot svg { width: 100%; height: 100%; }
+.slot.baking svg { filter: saturate(.5) brightness(1.25); animation: sizzle .5s infinite alternate; }
+@keyframes sizzle { from { transform: scale(1) rotate(-3deg); } to { transform: scale(1.06) rotate(3deg); } }
+.steam { position: absolute; left: 20%; right: 20%; bottom: 100%; height: 40px; pointer-events: none; }
+.steam i { position: absolute; bottom: 0; width: 10px; height: 26px; border-radius: 50%; background: #ffffff38; filter: blur(3px); animation: steam 3s ease-out infinite; }
+.steam i:nth-child(1) { left: 15%; } .steam i:nth-child(2) { left: 48%; animation-delay: -1s; } .steam i:nth-child(3) { left: 80%; animation-delay: -2s; }
+@keyframes steam { from { transform: translateY(6px) scaleX(.6); opacity: 0; } 40% { opacity: 1; } to { transform: translateY(-26px) scaleX(1.4); opacity: 0; } }
+.kettle { width: 50px; flex: none; }
+.board {
+  grid-area: board; position: relative; z-index: 2; display: flex; align-items: baseline; justify-content: center; gap: 10px;
+  margin: 0 -4px; padding: 5px 12px; font: 26px/1.2 var(--display); color: #fff7e6; text-shadow: 2px 2px 0 var(--ink);
+  background: linear-gradient(#fff2, transparent), var(--board); border: 3px solid var(--ink); border-radius: 8px; box-shadow: 0 5px 0 #0005;
+}
+.board small { font-size: 15px; }
+.board b { font-size: 17px; color: #fff7e6; }
+.chalk {
+  grid-area: chalk; align-self: end; margin-bottom: 2px; padding: 10px 14px; min-width: 128px;
+  background: #2f4a3a; border: 5px solid #8a5a32; border-radius: 6px; box-shadow: 0 5px 0 #0005; font: 14px/1.7 var(--display); color: #f1f5ea;
+  transform: rotate(-1.5deg);
+}
+.chalk p { margin: 0; white-space: nowrap; }
+.chalk b { font-size: 18px; color: #ffe08a; }
+.chalk #wait-stat.warn { color: #ff9a8f; animation: wiggle .4s 3; }
+@keyframes wiggle { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+
