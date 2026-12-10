@@ -289,7 +289,9 @@
     }
     if (!meta?.world || meta.world.status === "NOT_STARTED") return showStart();
     $("start-panel").classList.add("hidden");
+    state.booted = true;
     await refresh();
+    if (meta.world.status === "PAUSED") showStart(null, true);   // 멈춘 골목은 장면을 그려 둔 채 다시 열기를 권한다
     const past = await SDK.fetchWorldMessages(API, { limit: 40 }).catch(() => null);
     for (const ev of (past?.content || []).slice().reverse()) onEvent(ev);
     state.lastSeq = Math.max(state.lastSeq, num(state.scene?.last_seq));
@@ -309,8 +311,10 @@
     });
   }
 
-  function showStart(err) {
+  function showStart(err, paused = false) {
     $("start-panel").classList.remove("hidden");
+    $("start-title").textContent = paused ? "가게가 잠시 쉬고 있어요" : "내 붕어빵 가게를 열까요?";
+    $("start-btn").querySelector("span").textContent = paused ? "가게 다시 열기" : "가게 문 열기";
     if (err) $("start-error").textContent = String(err?.message || err).slice(0, 120);
     setLive(false, "문 닫음");
   }
@@ -337,10 +341,14 @@
     if (team && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); tellBunsin(`${team.dataset.who}에게 가`); }
   });
   $("start-btn").addEventListener("click", async (e) => {
-    e.currentTarget.disabled = true;
-    try { await SDK.startPersonalWorld(API); await boot(); }
-    catch (err) { $("start-error").textContent = String(err?.message || err).slice(0, 120); }
-    finally { e.currentTarget.disabled = false; }
+    const btn = e.currentTarget;   // await 뒤에는 e.currentTarget이 비므로 미리 잡아 둔다
+    btn.disabled = true;
+    try {
+      await SDK.startPersonalWorld(API);
+      if (state.booted) { $("start-panel").classList.add("hidden"); await refresh(); showStatus(); }
+      else await boot();
+    } catch (err) { $("start-error").textContent = String(err?.message || err).slice(0, 120); }
+    finally { btn.disabled = false; }
   });
 
   boot();
