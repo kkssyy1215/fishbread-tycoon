@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>붕어빵 골목 타이쿤</title>
+  <meta name="description" content="겨울밤 골목에서 옆집 왕붕어보다 손님을 많이 모으는 붕어빵 가게 게임">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 24'%3E%3Cpath d='M4 12 Q12 2 26 6 L36 2 L33 12 L36 22 L26 18 Q12 22 4 12Z' fill='%23e3a046' stroke='%235a3410' stroke-width='2'/%3E%3C/svg%3E">
+  <!-- 글꼴: 간판은 Bagel Fat One, 본문은 Gowun Dodum. 막히면 style.css의 시스템 글꼴로 대신한다 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gowun+Dodum&display=swap">
+  <!-- 숫자만: Bagel Fat One의 0이 작은 크기에서 뭉개져 숫자 글리프(약 2KB)만 Jua로 받는다 -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&text=0123456789%2C%3A%2B%25&display=swap">
+  <link rel="stylesheet" href="stall.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="game">
+    <!-- 머리: 날짜·시각 / 오늘 손님 다툼 / 돈 -->
+    <header class="hud">
+      <div class="logo">
+        <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M4 12 Q12 2 26 6 L36 2 L33 12 L36 22 L26 18 Q12 22 4 12Z" fill="#e3a046" stroke="#5a3410" stroke-width="2"/><circle cx="10" cy="10.5" r="1.8" fill="#5a3410"/></svg>
+        <span>붕어빵 골목</span>
+      </div>
+      <div class="when" title="장사는 오후 5시부터 밤 11시까지">
+        <div class="when-top"><span><b id="day">1</b>일차</span><span id="clock-time">오후 5:00</span></div>
+        <div class="track"><div class="fill" id="day-fill"></div></div>
+      </div>
+      <div class="duel" role="group" aria-label="오늘 받은 손님 수">
+        <span class="side me">나 <b id="our-guests">0</b></span>
+        <div class="rope" aria-hidden="true"><div class="rope-me" id="rope-me"></div><span class="knot" id="knot"></span></div>
+        <span class="side rv"><b id="rival-guests">0</b> 왕붕어</span>
+      </div>
+      <div class="coin" id="coin"><span class="coin-ico" aria-hidden="true"></span><b id="cash">0</b>원</div>
+      <div class="wins" title="왕붕어보다 손님을 많이 받은 날">이긴 날 <b id="wins">0</b></div>
+      <div class="live"><span class="status-dot" id="live-dot"></span><span id="live-text">연결 중</span></div>
+      <button class="icon-btn" id="help-btn" aria-label="게임 방법 보기">?</button>
+    </header>
+
+    <!-- 골목: 위는 사람들이 걷는 인도, 아래는 포장마차 두 곳 -->
+    <main class="scene" aria-label="골목">
+      <div class="street" id="street">
+        <div class="sky" aria-hidden="true"></div>
+        <div class="skyline" aria-hidden="true"></div>
+        <div class="snow" aria-hidden="true"></div>
+        <svg class="beams" id="beams" aria-hidden="true"></svg>
+        <p class="street-hint" id="street-hint">지나가는 손님을 눌러 말을 걸어 보세요</p>
+        <div class="team-card hidden" id="team-card" role="dialog" aria-labelledby="tc-name">
+          <button class="tc-close" id="tc-close" aria-label="닫기">×</button>
+          <h3 id="tc-name"></h3>
+          <p class="tc-who" id="tc-who"></p>
+          <p class="tc-state" id="tc-state"></p>
+          <div class="tc-actions">
+            <button class="gbtn" id="tc-talk"><span>말 걸기</span></button>
+            <button class="gbtn mint" id="tc-sample"><span>시식 주며 권하기</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="shops">
+        <section class="stall ours" aria-label="내 가게">
+          <div class="glow" aria-hidden="true"></div>
+          <div class="awn"></div>
+          <div class="bulb"></div>
+          <div class="booth">
+            <div class="keeper me">
+              <div class="say" id="say-bunsin"></div>
+              <div class="errand hidden" id="errand" aria-live="polite"></div>
+              <div id="fig-me"></div>
+            </div>
+            <div class="grill">
+              <div class="steam" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="mold" id="mold" aria-label="붕어빵 틀"></div>
+            </div>
+            <svg class="kettle" viewBox="0 0 60 50" aria-hidden="true"><path d="M8 22 Q2 16 4 10" stroke="#2b1d14" stroke-width="3" fill="none"/><path d="M14 18 Q30 8 46 18 L48 42 Q30 48 12 42 Z" fill="#d98a2b" stroke="#2b1d14" stroke-width="2.5"/><path d="M18 16 Q30 2 42 16" stroke="#2b1d14" stroke-width="3" fill="none"/><path d="M46 24 Q56 22 58 14" stroke="#2b1d14" stroke-width="3.5" fill="none"/><ellipse cx="30" cy="13" rx="5" ry="2.5" fill="#2b1d14"/></svg>
+          </div>
+          <div class="board"><span>내 붕어빵</span><small>3개 <b id="price-board">1,000</b>원</small></div>
+          <div class="chalk" aria-label="가게 현황">
+            <p>진열 <b id="stock">0</b>개</p>
+            <p>굽는 중 <b id="baking">0</b>개</p>
+            <p id="wait-stat">기다림 <b id="waiting">0</b>팀</p>
+            <p>놓침 <b id="missed">0</b>팀</p>
+            <p>오늘 판 <b id="sold">0</b>개</p>
+          </div>
+        </section>
+
+        <section class="stall theirs" aria-label="왕붕어">
+          <div class="glow" aria-hidden="true"></div>
+          <div class="awn"></div>
+          <div class="bulb"></div>
+          <div class="booth">
+            <div class="keeper rival"><div class="say" id="say-rival"></div><div id="fig-rival"></div></div>
+            <div class="grill">
+              <div class="steam" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="mold" id="rival-mold" aria-hidden="true"></div>
+            </div>
+          </div>
+          <div class="board"><span>왕붕어</span></div>
+          <div class="chalk"><p>오늘 손님 <b id="rival-today">0</b>팀</p></div>
+        </section>
+      </div>
+
+      <nav class="dock" aria-label="가게 일">
+        <button class="gbtn fire" id="bake-btn"><span>12개 굽기</span><small id="bake-sub">재료비 2,000원</small></button>
+        <div class="stepper" role="group" aria-label="한 봉지 값">
+          <button class="step" data-act="price_down" aria-label="값 100원 내리기">−</button>
+          <div class="step-val"><small>한 봉지(3개)</small><span><b id="price">1,000</b>원</span></div>
+          <button class="step" data-act="price_up" aria-label="값 100원 올리기">+</button>
+        </div>
+        <button class="gbtn mint" data-act="give_sample"><span>시식 주기</span><small>지금 말 거는 손님에게</small></button>
+      </nav>
+    </main>
+
+    <!-- 대화창: 골목 소식과 내가 할 일 -->
+    <aside class="talk" aria-label="골목 소식">
+      <div class="talk-head">
+        <h2>골목 소식</h2>
+        <div class="tabs" role="tablist" aria-label="소식 고르기">
+          <button class="tab on" role="tab" aria-selected="true" data-filter="all">전체</button>
+          <button class="tab" role="tab" aria-selected="false" data-filter="talk">대화</button>
+          <button class="tab" role="tab" aria-selected="false" data-filter="shop">가게 일</button>
+        </div>
+      </div>
+      <div class="feed-wrap">
+        <div class="feed" id="feed" data-filter="all" aria-live="polite"></div>
+        <button class="new-pill hidden" id="new-pill">새 소식 보기</button>
+      </div>
+      <div class="compose">
+        <div class="chips">
+          <button class="chip" data-fill="갓 구운 붕어빵 있어요!">갓 구웠어요</button>
+          <button class="chip" data-fill="한 봉지에 세 개, 손 녹이기 딱 좋아요">손 녹이기</button>
+          <button class="chip" data-fill="팥이랑 슈크림 둘 다 있어요">맛 고르기</button>
+        </div>
+        <div class="row">
+          <textarea id="say" rows="2" maxlength="300" placeholder="손님에게 할 말 (예: 갓 구운 붕어빵 하나 드셔 보세요!)"></textarea>
+          <button class="gbtn send" id="send-btn"><span>보내기</span></button>
+        </div>
+        <p class="hint">쓴 말이 그대로 내 말이 돼요. 내가 다가간 손님만 들어요.</p>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 처음 불러올 때 -->
+  <div class="overlay" id="loading">
+    <div class="loading-card">
+      <svg viewBox="0 0 40 24" class="big-fish" aria-hidden="true"><path d="M4 12 Q12 2 26 6 L36 2 L33 12 L36 22 L26 18 Q12 22 4 12Z" fill="#e3a046" stroke="#5a3410" stroke-width="1.5"/><circle cx="10" cy="10.5" r="1.6" fill="#5a3410"/></svg>
+      <p>골목에 불 켜는 중…</p>
+    </div>
+  </div>
+
+  <!-- 가게 열기 / 다시 열기 -->
+  <div class="overlay hidden" id="start-panel">
+    <div class="start-card">
+      <svg viewBox="0 0 40 24" class="big-fish" aria-hidden="true"><path d="M4 12 Q12 2 26 6 L36 2 L33 12 L36 22 L26 18 Q12 22 4 12Z" fill="#e3a046" stroke="#5a3410" stroke-width="1.5"/><circle cx="10" cy="10.5" r="1.6" fill="#5a3410"/></svg>
+      <h2 id="start-title">내 붕어빵 가게를 열까요?</h2>
+      <p>골목은 사람마다 따로 열려요. 문을 열면 손님들이 지나가기 시작해요.</p>
+      <button class="gbtn fire" id="start-btn"><span>가게 문 열기</span></button>
+      <small id="start-error" role="alert"></small>
+    </div>
+  </div>
+
+  <!-- 게임 방법 -->
+  <div class="overlay hidden" id="howto" role="dialog" aria-labelledby="howto-title">
+    <div class="howto-card">
+      <h2 id="howto-title">오늘 밤, 왕붕어보다 손님을 많이</h2>
+      <ol class="howto-steps">
+        <li><b>손님을 눌러 말을 걸어요.</b> 내가 가게에서 그 손님을 불러 세워요. 손님은 고민하다가 우리 가게, 왕붕어, 그냥 지나가기 중 하나를 골라요.</li>
+        <li><b>붕어빵이 떨어지기 전에 구워요.</b> 손님이 왔는데 진열대가 비면 기다리다 그냥 가 버려요.</li>
+        <li><b>값과 시식으로 마음을 움직여요.</b> 싸게 팔면 많이 오고, 시식은 망설이는 손님에게 잘 먹혀요.</li>
+      </ol>
+      <p class="howto-note">내 말과 행동은 바로 골목에 전해져요. 손님은 듣고 잠깐 고민한 뒤 답해요.</p>
+      <button class="gbtn fire" id="howto-ok"><span>장사 시작</span></button>
+    </div>
+  </div>
+
+  <!-- 하루 마감 -->
+  <div class="overlay hidden" id="day-end" role="dialog" aria-labelledby="de-title">
+    <div class="day-card">
+      <p class="de-day" id="de-day"></p>
+      <h2 id="de-title"></h2>
+      <div class="de-score"><span class="me">나 <b id="de-ours">0</b></span><span class="vs">:</span><span class="rv"><b id="de-rival">0</b> 왕붕어</span></div>
+      <dl class="de-stats">
+        <div><dt>번 돈</dt><dd id="de-earn">0원</dd></div>
+        <div><dt>판 붕어빵</dt><dd id="de-sold">0개</dd></div>
+        <div><dt>놓친 손님</dt><dd id="de-missed">0팀</dd></div>
+      </dl>
+      <p class="de-tip" id="de-tip"></p>
+      <button class="gbtn fire" id="de-ok"><span>다음 날 장사하기</span></button>
+    </div>
+  </div>
+
+  <script src="agentria-sdk.js"></script>
+  <script src="art.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>붕어빵 골목 목업</title>
+  <meta name="claude:search" content="붕어빵 가게 타이쿤 게임 화면 목업. 길거리를 걸어 다니는 손님을 눌러 말을 걸고, 고민하다 우리 가게나 옆집 왕붕어로 가는 모습을 본다. 아래에 두 붕어빵 가게, 오른쪽에 골목 소식 대화가 있다. 가짜 손님 데이터로 혼자 움직이는 시뮬레이션.">
+  <meta name="description" content="겨울밤 골목에서 옆집 왕붕어보다 손님을 많이 모으는 붕어빵 가게 게임">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 24'%3E%3Cpath d='M4 12 Q12 2 26 6 L36 2 L33 12 L36 22 L26 18 Q12 22 4 12Z' fill='%23e3a046' stroke='%235a3410' stroke-width='2'/%3E%3C/svg%3E">
+  <!-- 글꼴: 간판은 Bagel Fat One, 본문은 Gowun Dodum. 막히면 style.css의 시스템 글꼴로 대신한다 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gowun+Dodum&display=swap">
+  <!-- 숫자만: Bagel Fat One의 0이 작은 크기에서 뭉개져 숫자 글리프(약 2KB)만 Jua로 받는다 -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&text=0123456789%2C%3A%2B%25&display=swap">
+  <style>
+/* ── 포장마차 두 곳 ── */
+.shops {
+  display: grid; grid-template-columns: 1.25fr 1fr; gap: 28px; padding: 4px 24px 10px; position: relative; z-index: 2;
+  background: linear-gradient(var(--pave), #2b3250);
+}
+.stall {
+  position: relative; display: grid; grid-template: "awn awn" auto "booth chalk" 1fr "board chalk" auto / minmax(0, 1fr) auto;
+  column-gap: 14px; --a: #e2473b; --b: #ffd166; --board: #f08a2c;
+}
+.stall.theirs { --a: #7a5cc4; --b: #f4f2ff; --board: #b8423a; }
+.glow { position: absolute; left: -10%; right: 20%; top: 10px; bottom: -20px; pointer-events: none; background: radial-gradient(ellipse at 50% 40%, #ffb54760, transparent 65%); }
+.stall.theirs .glow { background: radial-gradient(ellipse at 50% 40%, #b48cff45, transparent 65%); }
+.awn {
+  grid-area: awn; position: relative; height: 38px; margin: 0 -10px; border: 3px solid var(--ink); border-bottom: 0;
+  background: linear-gradient(#fff3, transparent 60%), repeating-linear-gradient(90deg, var(--a) 0 36px, var(--b) 36px 72px);
+}
+.awn::after { /* 물결 끝단 */
+  content: ""; position: absolute; left: 0; right: 0; bottom: -17px; height: 17px;
+  background:
+    radial-gradient(circle at 18px 0, var(--a) 16px, transparent 17px) 0 0 / 72px 17px repeat-x,
+    radial-gradient(circle at 54px 0, var(--b) 16px, transparent 17px) 0 0 / 72px 17px repeat-x;
+}
+.awn { border-radius: 8px 8px 0 0; }
+.bulb {
+  position: absolute; top: 40px; left: 46%; width: 15px; height: 19px; z-index: 3;
+  background: radial-gradient(circle at 40% 35%, #fff8d0, #ffd24d); border: 2px solid var(--ink); border-radius: 50% 50% 45% 45%;
+  box-shadow: 0 0 22px 10px #ffd24d77; animation: glow 3s ease-in-out infinite;
+}
+.stall.theirs .bulb { background: radial-gradient(circle at 40% 35%, #fff, #d8c8ff); box-shadow: 0 0 22px 10px #b48cff66; }
+.bulb::before { content: ""; position: absolute; left: 4.5px; top: -12px; width: 2px; height: 10px; background: var(--ink); }
+@keyframes glow { 50% { box-shadow: 0 0 30px 14px #ffd24d99; } }
+.booth { grid-area: booth; position: relative; display: flex; align-items: flex-end; gap: 12px; padding: 26px 18px 0; min-height: 120px; }
+.booth::before, .booth::after { /* 기둥 */
+  content: ""; position: absolute; top: -4px; bottom: -6px; width: 8px; background: linear-gradient(90deg, #e7e2d8, #a9a39a); border: 2px solid var(--ink); border-radius: 3px;
+}
+.booth::before { left: 0; } .booth::after { right: 0; }
+.keeper { position: relative; flex: none; }
+.keeper { margin-bottom: -12px; }  /* 허리 아래는 간판 뒤로 숨어 가판 뒤에 선 것처럼 */
+.keeper .say { left: 0; transform: none; bottom: calc(100% - 2px); animation: rise .25s ease-out; }
+.keeper .say::after { left: 30px; }
+.kfig { display: block; width: 96px; height: 111px; overflow: visible; filter: drop-shadow(0 3px 0 #0004); }
+.kfig .k-all { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 3.2s ease-in-out infinite; }
+.kfig .k-head { transform-box: fill-box; transform-origin: 50% 90%; transition: transform .3s; }
+.kfig .k-eyes { transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite; }
+.kfig .k-arm { transform-box: view-box; transition: transform .35s cubic-bezier(.3, 1.5, .5, 1); }
+.kfig .k-arm.l { transform-origin: 16.5px 66px; }
+.kfig .k-arm.r { transform-origin: 73.5px 66px; transform: rotate(-38deg); animation: flip 5.5s ease-in-out infinite; }
+.keeper.rival .k-arm.l { transform-origin: 12.5px 66px; }
+.keeper.rival .k-arm.r { transform-origin: 77.5px 66px; animation-delay: -2.4s; }
+.keeper.rival .k-all, .keeper.rival .k-eyes { animation-delay: -1.7s; }
+.kfig .k-happy, .kfig .k-open, .kfig .k-sweat, .kfig .k-bag { opacity: 0; }
+/* 굽는 중: 꼬챙이로 바쁘게 뒤집는다 */
+.keeper.baking .k-arm.r { animation: flip-fast .55s ease-in-out infinite alternate; }
+/* 손님 부르기: 왼손을 흔들고 입을 크게 벌린다 */
+.keeper.talking .k-arm.l { animation: wave .42s ease-in-out infinite alternate; }
+.keeper.talking .k-smile { opacity: 0; }
+.keeper.talking .k-open { opacity: 1; }
+.keeper.talking .k-head { transform: rotate(-6deg); }
+/* 손님이 사면: 봉투를 내밀고 눈웃음 */
+.keeper.serving .k-arm.r { animation: none; transform: rotate(-82deg); }
+.keeper.serving .k-bag, .keeper.serving .k-happy { opacity: 1; }
+.keeper.serving .k-eyes { opacity: 0; }
+/* 손님이 기다리는데 붕어빵이 모자람: 식은땀 */
+.keeper.worried .k-sweat { opacity: 1; animation: drip 1.6s ease-in infinite; }
+@keyframes breathe { 50% { transform: scaleY(1.018); } }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes flip { 0%, 78%, 100% { transform: rotate(-38deg); } 84% { transform: rotate(-62deg); } 90% { transform: rotate(-28deg); } }
+@keyframes flip-fast { from { transform: rotate(-30deg); } to { transform: rotate(-62deg); } }
+@keyframes wave { from { transform: rotate(138deg); } to { transform: rotate(168deg); } }
+@keyframes drip { from { transform: translateY(-2px); } to { transform: translateY(6px); opacity: 0; } }
+.grill { position: relative; flex: 1; display: flex; align-items: flex-end; }
+.mold {
+  flex: 1; max-width: 280px; padding: 6px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
+  background: linear-gradient(#4a4a4a, #2c2c2c); border: 3px solid var(--ink); border-radius: 10px 10px 4px 4px; box-shadow: 0 0 18px #ff8a3d55;
+}
+#rival-mold { grid-template-columns: repeat(3, 1fr); max-width: 130px; }
+#rival-mold svg { width: 100%; }
+.slot { aspect-ratio: 1.6; border-radius: 40%; background: #1d1d1d; display: grid; place-items: center; padding: 2px; box-shadow: inset 0 2px 3px #000a; }
+.slot svg { width: 100%; height: 100%; }
+.slot.baking svg { filter: saturate(.5) brightness(1.25); animation: sizzle .5s infinite alternate; }
+@keyframes sizzle { from { transform: scale(1) rotate(-3deg); } to { transform: scale(1.06) rotate(3deg); } }
+.steam { position: absolute; left: 20%; right: 20%; bottom: 100%; height: 40px; pointer-events: none; }
+.steam i { position: absolute; bottom: 0; width: 10px; height: 26px; border-radius: 50%; background: #ffffff38; filter: blur(3px); animation: steam 3s ease-out infinite; }
+.steam i:nth-child(1) { left: 15%; } .steam i:nth-child(2) { left: 48%; animation-delay: -1s; } .steam i:nth-child(3) { left: 80%; animation-delay: -2s; }
+@keyframes steam { from { transform: translateY(6px) scaleX(.6); opacity: 0; } 40% { opacity: 1; } to { transform: translateY(-26px) scaleX(1.4); opacity: 0; } }
+.kettle { width: 50px; flex: none; }
+.board {
+  grid-area: board; position: relative; z-index: 2; display: flex; align-items: baseline; justify-content: center; gap: 10px;
+  margin: 0 -4px; padding: 5px 12px; font: 26px/1.2 var(--display); color: #fff7e6; text-shadow: 2px 2px 0 var(--ink);
+  background: linear-gradient(#fff2, transparent), var(--board); border: 3px solid var(--ink); border-radius: 8px; box-shadow: 0 5px 0 #0005;
+}
+.board small { font-size: 15px; }
+.board b { font-size: 17px; color: #fff7e6; }
+.chalk {
+  grid-area: chalk; align-self: end; margin-bottom: 2px; padding: 10px 14px; min-width: 128px;
+  background: #2f4a3a; border: 5px solid #8a5a32; border-radius: 6px; box-shadow: 0 5px 0 #0005; font: 14px/1.75 var(--body); color: #f1f5ea;
+  transform: rotate(-1.5deg);
+}
+.chalk p { margin: 0; white-space: nowrap; }
+.chalk b { font-size: 18px; color: #ffe08a; }
+.chalk #wait-stat.warn { color: #ff9a8f; animation: wiggle .4s 3; }
+@keyframes wiggle { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+
+
+</style>
+  <style>
+/* 붕어빵 골목 — 겨울밤 골목, 포장마차 두 곳만 따뜻하게 빛난다.
+   글꼴: 간판·숫자·버튼은 Bagel Fat One(반죽처럼 통통한 글꼴), 본문·이름표는 Gowun Dodum. index.html이 Google Fonts에서 불러온다.
+   외부 글꼴이 막히면 아래 "간판 대체"(시스템 굵은 고딕)와 시스템 고딕으로 대신한다. */
+@font-face { font-family: "간판 대체"; src: local("AppleSDGothicNeo-ExtraBold"), local("Apple SD Gothic Neo ExtraBold"), local("MalgunGothicBold"), local("Malgun Gothic Bold"), local("NanumSquareRoundEB"), local("NotoSansKR-Black"); }
+
+:root {
+  --night: #16203b;
+  --dusk: #3b3768;
+  --pave: #3b4362;
+  --amber: #ffb547;
+  --gold: #e3a046;
+  --red: #e2473b;
+  --plum: #8f74e0;
+  --mint: #5fc39a;
+  --snow: #f4f2ff;
+  --ink: #2b1d14;
+  --glass: rgba(22, 26, 52, .82);
+  --display: "Bagel Fat One", "간판 대체", "Jua", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --num: "Jua", "Bagel Fat One", "간판 대체", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;  /* 숫자는 Jua, 단위 글자는 간판 글꼴 */
+  --body: "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--night); color: var(--snow); font: 15px/1.5 var(--body); overflow: hidden; }
+button { font: inherit; color: inherit; }
+b { font-weight: 400; font-family: var(--num); }
+.hide, .hidden { display: none !important; }
+
+/* ── 전체 판: 머리 / 골목 / 대화창 ── */
+.game { display: grid; height: 100vh; grid-template: "hud hud" 58px "scene talk" 1fr / minmax(0, 1fr) 340px; }
+.hud { grid-area: hud; }
+.scene { grid-area: scene; display: grid; grid-template-rows: minmax(260px, 1fr) auto auto; position: relative; overflow: hidden; }
+.talk { grid-area: talk; }
+
+/* ── 머리 HUD ── */
+.hud {
+  display: flex; align-items: center; gap: 10px; padding: 0 14px; z-index: 5;
+  background: linear-gradient(#12162c, #1a1f3d); border-bottom: 2px solid #0e1124; font-family: var(--display);
+}
+.logo { display: flex; align-items: center; gap: 8px; font-size: 22px; color: var(--amber); white-space: nowrap; }
+.logo svg { width: 34px; }
+.coin, .wins, .live {
+  display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; white-space: nowrap;
+  background: #262c52; box-shadow: inset 0 -3px 0 #161a34, inset 0 1px 0 #3a4274; font-size: 15px;
+}
+.hud b { font-size: 19px; color: var(--amber); }
+.when { flex: 0 1 190px; display: flex; flex-direction: column; gap: 3px; padding: 0 6px; }
+.when-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; }
+.when-top #clock-time { font: 13px var(--body); color: #c9c4f5; }
+.track { position: relative; height: 10px; border-radius: 8px; background: #11152b; box-shadow: inset 0 2px 3px #0008; }
+.fill { position: relative; height: 100%; width: 0; border-radius: 8px; transition: width .8s; background: linear-gradient(90deg, #6b5bd6, var(--amber)); }
+.fill::after { /* 영업 시간 끝에 달리는 붕어빵 */
+  content: ""; position: absolute; right: -13px; top: -5px; width: 24px; height: 15px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 24'%3E%3Cpath d='M4 12 Q12 2 26 6 L36 2 L33 12 L36 22 L26 18 Q12 22 4 12Z' fill='%23e3a046' stroke='%235a3410' stroke-width='2.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+/* 오늘 손님 다툼: 가운데 매듭이 이기는 쪽으로 끌려간다. 화면에서 가장 눈에 띄는 한 곳 */
+.duel { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 220px; padding: 0 8px; }
+.duel .side { white-space: nowrap; font-size: 15px; }
+.duel .side b { font-size: 24px; }
+.duel .rv b { color: #c9b4ff; }
+.rope { position: relative; flex: 1; height: 14px; border-radius: 8px; background: linear-gradient(#7a5cc4, #5a3f9c); border: 2px solid #0e1124; box-shadow: 0 0 10px #8f74e055; }
+.rope-me { position: absolute; left: 0; top: 0; bottom: 0; width: 50%; border-radius: 6px 0 0 6px; background: linear-gradient(#ffc766, #e88a24); box-shadow: 0 0 10px #ffb54788; transition: width .9s cubic-bezier(.3, 1.4, .5, 1); }
+.knot { position: absolute; top: 50%; left: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; transition: left .9s cubic-bezier(.3, 1.4, .5, 1);
+  background: radial-gradient(circle at 35% 35%, #fff8e0, #ffd166 55%, #c98a1c); border: 2px solid var(--ink); box-shadow: 0 2px 0 #0006; }
+.duel.lead .me b { text-shadow: 0 0 10px var(--amber); }
+.duel.trail .rv b { text-shadow: 0 0 10px #b48cff; }
+.coin-ico { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe7a0, #e3a046 60%, #b27416); box-shadow: 0 0 0 2px #8a5a12; }
+.coin.pop { animation: coinpop .5s ease-out; }
+@keyframes coinpop { 30% { transform: scale(1.15); box-shadow: 0 0 16px #ffb547; } }
+.status-dot { width: 9px; height: 9px; border-radius: 50%; background: #777; }
+.status-dot.on { background: #6ee7a8; box-shadow: 0 0 8px #6ee7a8; }
+.live { font-size: 13px; }
+.icon-btn { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer; font: 18px var(--display); color: var(--ink); background: linear-gradient(#ffe08a, #f4b63c); box-shadow: 0 3px 0 #a86f12; }
+.icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #a86f12; }
+
+/* ── 골목(인도) ── */
+/* 골목 바닥: 젖은 아스팔트 위로 두 가게 불빛이 번지고(물웅덩이 반사), 가장자리엔 눈이 쌓였다. 화면에서 가장 공들인 곳 */
+.street {
+  position: relative; overflow: hidden; cursor: default;
+  background:
+    radial-gradient(ellipse 26% 46% at 30% 104%, #ffb547aa, #ff8a3d33 55%, transparent 75%),
+    radial-gradient(ellipse 22% 40% at 78% 104%, #b48cff66, #8a6ad822 55%, transparent 75%),
+    linear-gradient(90deg, transparent 27.5%, #ffc97a22 29%, #ffc97a38 30%, #ffc97a22 31%, transparent 32.5%, transparent 76%, #c9b4ff22 77.5%, #c9b4ff18 79%, transparent 80.5%),
+    radial-gradient(ellipse 9% 3% at 14% 74%, #ffd99a26, transparent 70%),
+    radial-gradient(ellipse 7% 2.4% at 57% 88%, #ffd99a1e, transparent 70%),
+    radial-gradient(ellipse 60% 8% at 50% 100%, #eef2fa30, transparent 70%),
+    repeating-linear-gradient(90deg, #0000 0 118px, #ffffff08 118px 120px),
+    linear-gradient(#262d47 38%, #323a58 60%, #3b4362);
+}
+.sky {
+  position: absolute; left: 0; right: 0; top: 0; height: 38%;
+  background:
+    radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 33% 10%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 58% 22%, #fffbe8, transparent), radial-gradient(1px 1px at 81% 7%, #fff, transparent),
+    radial-gradient(1px 1px at 91% 26%, #fff, transparent), radial-gradient(1px 1px at 46% 5%, #fff, transparent),
+    radial-gradient(1px 1px at 24% 30%, #fff9, transparent), radial-gradient(1px 1px at 70% 14%, #fff9, transparent),
+    linear-gradient(#0f1730, #1a2546 55%, #34385e);
+}
+.skyline { position: absolute; left: 0; right: 0; top: 0; height: 38%; }
+.skyline svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.skyline text { font-family: var(--display); }
+.skyline .lamp { filter: drop-shadow(0 0 3px currentColor); }
+.street::after { /* 연석 위에 쌓인 눈 */
+  content: ""; position: absolute; left: 0; right: 0; top: 38%; height: 12px;
+  background: radial-gradient(ellipse 30px 5px at 30px 2px, #eef2fa 60%, transparent 62%) 0 0 / 70px 8px repeat-x, linear-gradient(#e3e9f4 0 3px, #59607c 3px 8px, #2a3049 8px);
+}
+.snow {
+  position: absolute; inset: 0; pointer-events: none; z-index: 6; opacity: .85;
+  background-image:
+    radial-gradient(2.2px 2.2px at 20px 30px, #fff, transparent), radial-gradient(1.8px 1.8px at 120px 90px, #fff, transparent),
+    radial-gradient(2.4px 2.4px at 170px 160px, #fff, transparent), radial-gradient(1.6px 1.6px at 60px 140px, #fffd, transparent),
+    radial-gradient(1.2px 1.2px at 30px 20px, #fff9, transparent), radial-gradient(1px 1px at 90px 70px, #fff9, transparent);
+  background-size: 200px 200px, 200px 200px, 200px 200px, 200px 200px, 130px 130px, 130px 130px;
+  animation: snow 18s linear infinite;
+}
+@keyframes snow { to { background-position: 200px 400px, 200px 400px, 200px 400px, 200px 400px, -130px 260px, -130px 260px; } }
+.street-hint {
+  position: absolute; left: 14px; top: 10px; margin: 0; z-index: 7; font-size: 13px;
+  background: #0f1730d9; border: 1px solid #ffffff1f; border-radius: 14px; padding: 4px 12px; color: #e6e9f5;
+}
+.beams { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.beam { stroke-width: 3; stroke-dasharray: 2 9; stroke-linecap: round; fill: none; animation: flow .6s linear infinite; }
+.beam.ours { stroke: var(--amber); filter: drop-shadow(0 0 4px var(--amber)); }
+.beam.theirs { stroke: #ff7f74; filter: drop-shadow(0 0 4px #ff7f74); }
+@keyframes flow { to { stroke-dashoffset: -22; } }
+
+/* ── 손님(한 팀 = 같이 걷는 사람들). 위치는 app.js가 움직인다 ── */
+.team { position: absolute; left: 0; top: 0; display: flex; gap: 0; align-items: flex-end; cursor: pointer; will-change: transform; }
+.team:focus-visible { outline: none; }
+/* 고른 손님: 발밑에 불빛 고리. 마우스를 올리면 옅게 */
+.team::before {
+  content: ""; position: absolute; left: 50%; bottom: -5px; width: calc(100% + 14px); height: 14px; transform: translateX(-50%); border-radius: 50%;
+  border: 2px solid transparent; pointer-events: none; transition: border-color .15s, box-shadow .15s;
+}
+.team:hover::before { border-color: #ffd99a80; }
+.team.picked::before, .team:focus-visible::before { border-color: var(--amber); box-shadow: 0 0 12px #ffb54799, inset 0 0 8px #ffb54766; }
+.team:hover .fig, .team:focus-visible .fig { filter: drop-shadow(0 0 3px #ffd99acc); }
+.team .tag { position: absolute; top: -26px; left: 50%; transform: translateX(-50%); font-size: 15px; white-space: nowrap; line-height: 1; }
+.team .tag:not(:empty) {
+  display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 4px; border-radius: 13px;
+  background: #fffaf0; border: 2px solid var(--ink); box-shadow: 0 2px 0 #0005;
+}
+.person { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; width: 42px; }
+.person .name {
+  position: absolute; bottom: -17px; font: 11px/1.45 var(--body); color: var(--ink); background: #fffaf0; border: 1px solid var(--ink); border-radius: 7px; padding: 0 5px; white-space: nowrap;
+  opacity: 0; transition: opacity .15s; z-index: 2;
+}
+.team:hover .name, .team.picked .name, .team:focus-visible .name { opacity: 1; }
+.team-name {
+  position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 3px; white-space: nowrap; pointer-events: none;
+  font: 11px/1.5 var(--body); color: #e9ecf6; background: #0f1730c4; border: 1px solid #ffffff24; border-radius: 8px; padding: 0 7px;
+}
+.team:hover .team-name, .team.picked .team-name, .team:focus-visible .team-name { opacity: 0; }
+.team.picked .fig { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 5px var(--amber)); }
+.team.done .team-name { opacity: .55; }
+.fig { display: block; overflow: visible; }
+.person .ear { position: absolute; top: -4px; right: -6px; font-size: 20px; opacity: 0; transform: scale(.4); transition: .25s; }
+.say {
+  position: absolute; bottom: calc(100% + 26px); left: 50%; transform: translateX(-50%); z-index: 8;
+  width: max-content; max-width: 220px; color: var(--ink); background: #fffaf0; border: 2px solid var(--ink); border-radius: 16px 16px 16px 16px;
+  padding: 6px 11px 7px; font: 13px/1.45 var(--body); box-shadow: 0 3px 0 #0004, 0 6px 14px #0003; animation: rise .25s ease-out;
+}
+.say::after {
+  content: ""; position: absolute; left: 50%; bottom: -8px; width: 11px; height: 11px; margin-left: -5.5px;
+  background: #fffaf0; border: 2px solid var(--ink); border-top: 0; border-left: 0; transform: rotate(45deg); border-radius: 0 0 3px 0;
+}
+.say:empty { display: none; }
+.team.edge-l .say { left: 0; transform: none; animation: none; }
+.team.edge-l .say::after { left: 20px; }
+.team.edge-r .say { left: auto; right: 0; transform: none; animation: none; }
+.team.edge-r .say::after { left: auto; right: 14px; }
+
+/* ── 사람 움직임 ──
+   걸음 한 번(--dur) = 왼발·오른발 한 걸음씩. 발은 반쯤 땅에 붙어 있다가 들려 앞으로 나가고, 몸은 발이 닿을 때 살짝 내려앉으며
+   디딘 발 쪽으로 무게가 옮겨 간다. 사람마다 위상(--ph)·빠르기(--sp)가 달라 발이 맞지 않는다.
+   .moving은 app.js가 실제로 움직이는 속도로 붙인다(멈추는 동안에도 몇 걸음 더 걷는다). */
+.team { --d: 1; --stride: .9s; --gait: 1; }
+.team.left { --d: -1; }
+.team.passed { --gait: .62; }
+.team.toShop { --gait: .78; }
+.fig { --dur: calc(var(--stride) * var(--gait) * var(--sp, 1)); --lean: 0deg; }
+.fig .leg, .fig .arm, .fig .fore, .fig .up, .fig .head, .fig .hb, .fig .face { transform-box: view-box; }
+.fig .leg.l { transform-origin: 17px 49px; } .fig .leg.r { transform-origin: 23px 49px; }
+.fig .up { transform-origin: 20px 54px; transform: rotate(var(--lean)); transition: transform .5s cubic-bezier(.3, .7, .3, 1); }
+.fig .head, .fig .hb { transform-origin: 20px 23px; transition: transform .45s cubic-bezier(.3, .7, .3, 1); }
+.fig .face { transition: transform .35s cubic-bezier(.3, .7, .3, 1); }
+.fig .eyes { transform-box: fill-box; transform-origin: center; animation: blink 5.2s infinite; animation-delay: calc(var(--ph) * 9s); }
+/* 쉬는 자세: 팔꿈치가 살짝 굽고 손이 몸 쪽으로 */
+.fig .arm { transition: transform .45s cubic-bezier(.3, .7, .3, 1); }
+.fig .fore { transition: transform .45s cubic-bezier(.3, .7, .3, 1); }
+.fig .arm.l { --rest: 7deg; transform-origin: 9.8px 27px; transform: rotate(var(--rest)); }
+.fig .arm.r { --rest: -7deg; transform-origin: 30.2px 27px; transform: rotate(var(--rest)); }
+.fig .arm.l .fore { --rest: -16deg; transform-origin: 9.4px 36px; transform: rotate(var(--rest)); }
+.fig .arm.r .fore { --rest: 16deg; transform-origin: 30.6px 36px; transform: rotate(var(--rest)); }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.12); } }
+
+/* 걷기 */
+.team.moving .fig { --lean: calc(var(--d) * 3deg); }
+.team.moving .face { transform: translateX(calc(var(--d) * 1.5px)); }
+.team.moving .leg { animation: leg-step var(--dur) linear infinite; animation-delay: calc(var(--dur) * var(--ph)); }
+.team.moving .leg.r { animation-delay: calc(var(--dur) * (var(--ph) - .5)); }
+.team.moving .up { animation: body-walk var(--dur) infinite; animation-delay: calc(var(--dur) * var(--ph)); }
+.team.moving .arm.l { animation: arm-swing var(--dur) infinite; animation-delay: calc(var(--dur) * (var(--ph) - .5)); }
+.team.moving .arm.r { animation: arm-swing var(--dur) infinite; animation-delay: calc(var(--dur) * var(--ph)); }
+.team.moving .head { animation: head-nod calc(var(--dur) / 2) infinite; animation-delay: calc(var(--dur) * var(--ph)); }
+/* 한 발: 0~48% 디딤(땅에 붙어 뒤로 밀림), 48~62% 뒤꿈치 들기, 62~90% 발 들어 앞으로, 100% 닿기 */
+@keyframes leg-step {
+  0% { transform: translateY(0) rotate(calc(var(--d) * -5deg)); animation-timing-function: cubic-bezier(.4, 0, .6, 1); }
+  48% { transform: translateY(0) rotate(calc(var(--d) * 5deg)); animation-timing-function: cubic-bezier(.3, 0, .6, 1); }
+  62% { transform: translateY(-1.6px) rotate(calc(var(--d) * 4deg)) scaleY(.96); animation-timing-function: cubic-bezier(.2, 0, .4, 1); }
+  80% { transform: translateY(-3.2px) rotate(calc(var(--d) * -4deg)) scaleY(.92); animation-timing-function: cubic-bezier(.5, 0, .8, .6); }
+  100% { transform: translateY(0) rotate(calc(var(--d) * -5deg)); }
+}
+/* 몸통: 발 닿을 때(0%, 50%) 내려앉고 사이에서 떠오름. 디딘 발 쪽으로 무게가 실린다 */
+@keyframes body-walk {
+  0%, 100% { transform: translateY(.9px) rotate(calc(var(--lean) - 1.1deg)); animation-timing-function: cubic-bezier(.3, 0, .5, 1); }
+  25% { transform: translateY(-.7px) rotate(var(--lean)); animation-timing-function: cubic-bezier(.5, 0, .7, 1); }
+  50% { transform: translateY(.9px) rotate(calc(var(--lean) + 1.1deg)); animation-timing-function: cubic-bezier(.3, 0, .5, 1); }
+  75% { transform: translateY(-.7px) rotate(var(--lean)); animation-timing-function: cubic-bezier(.5, 0, .7, 1); }
+}
+@keyframes arm-swing {
+  0%, 100% { transform: rotate(calc(var(--rest) + var(--d) * 6deg)); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+  50% { transform: rotate(calc(var(--rest) - var(--d) * 6deg)); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+}
+@keyframes head-nod { 0%, 100% { transform: translateY(.3px) rotate(calc(var(--d) * 2deg)); } 50% { transform: translateY(-.3px) rotate(calc(var(--d) * 1deg)); } }
+
+/* 서 있을 때: 숨쉬기, 무게 옮기기, 두리번거리기(사람마다 박자가 다르다) */
+.team:not(.moving) .up { animation: idle 4.4s ease-in-out infinite; animation-delay: calc(var(--ph) * 4.4s); animation-duration: calc(4.4s * var(--sp, 1)); }
+.team:not(.moving) .face { animation: look 8s ease-in-out infinite; animation-delay: calc(var(--ph) * 8s); }
+@keyframes idle {
+  0%, 100% { transform: translateY(0) rotate(calc(var(--lean) - .8deg)) scaleY(1); }
+  30% { transform: translateY(-.3px) rotate(calc(var(--lean) - .6deg)) scaleY(1.012); }
+  55% { transform: translateY(0) rotate(calc(var(--lean) + .8deg)) scaleY(1); }
+  80% { transform: translateY(-.3px) rotate(calc(var(--lean) + .6deg)) scaleY(1.012); }
+}
+@keyframes look { 0%, 22%, 100% { transform: translateX(0); } 30%, 50% { transform: translateX(1.4px); } 58%, 80% { transform: translateX(-1.2px); } }
+/* 고민: 고개를 갸웃하고 한 손을 턱에 */
+.team.thinking:not(.moving) .head, .team.thinking:not(.moving) .hb { transform: rotate(-8deg) translateX(-.4px); }
+.team.thinking:not(.moving) .payer .arm.r { transform: rotate(20deg); }
+.team.thinking:not(.moving) .payer .arm.r .fore { transform: rotate(132deg); }
+/* 듣기: 말하는 가게 쪽으로 몸을 기울이고 고개를 돌린다 */
+.team.listening .fig { --lean: 0deg; }
+.team.listening.toward-l .fig { --lean: -4deg; } .team.listening.toward-r .fig { --lean: 4deg; }
+.team.listening.toward-l:not(.moving) .face { animation: none; transform: translateX(-1.5px); }
+.team.listening.toward-r:not(.moving) .face { animation: none; transform: translateX(1.5px); }
+.team.listening:not(.moving) .head, .team.listening:not(.moving) .hb { transform: rotate(calc(var(--lean) * 1.5)); }
+/* 사기: 봉투 받으며 작게 깡총, 팔이 들린다 */
+.team.buying:not(.moving) .up { animation: happy .9s infinite; animation-delay: calc(var(--ph) * .9s); }
+.team.buying:not(.moving) .arm.l { transform: rotate(24deg); } .team.buying:not(.moving) .arm.r { transform: rotate(-24deg); }
+@keyframes happy {
+  0%, 100% { transform: translateY(0) scaleY(1); animation-timing-function: cubic-bezier(.2, .8, .4, 1); }
+  35% { transform: translateY(-2.6px) scaleY(1.02); animation-timing-function: cubic-bezier(.6, 0, .8, .4); }
+  60% { transform: translateY(.6px) scaleY(.98); }
+}
+.team.thinking .tag { animation: pop .8s infinite alternate; }
+.team.listening .ear { opacity: 1; animation: ear .7s ease-in-out infinite alternate; }
+.team.listening .fig { filter: drop-shadow(0 0 6px var(--amber)); }
+.team.listening.rival .fig { filter: drop-shadow(0 0 6px #ff7f74); }
+@keyframes ear { from { transform: scale(1); } to { transform: scale(1.9) rotate(-10deg); } }
+.team.buying .tag { animation: pop .5s infinite alternate; }
+.team.passed { opacity: .4; filter: saturate(.5); }
+@keyframes pop { to { transform: translateX(-50%) scale(1.3); } }
+@keyframes rise { from { transform: translate(-50%, 8px); opacity: 0; } }
+
+/* ── 아래 조작판 ── */
+.dock { display: flex; gap: 10px; padding: 10px 24px 14px; background: #232a45; border-top: 2px solid #171d33; z-index: 3; }
+.gbtn {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; cursor: pointer;
+  min-height: 50px; padding: 6px 12px; border: 0; border-radius: 16px; color: #3a2410; font-family: var(--display);
+  background: linear-gradient(#ffe08a, #f4b63c); box-shadow: inset 0 2px 0 #fff8, 0 5px 0 #a86f12, 0 7px 10px #0006;
+  transition: transform .08s, box-shadow .08s, filter .15s;
+}
+.gbtn span { font-size: 17px; }
+.gbtn small { font-family: var(--body); font-size: 11px; opacity: .75; }
+.gbtn:hover { filter: brightness(1.06); }
+.gbtn:active { transform: translateY(4px); box-shadow: inset 0 2px 0 #fff8, 0 1px 0 #a86f12; }
+.gbtn:focus-visible, .chip:focus-visible, textarea:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.gbtn:disabled, .step:disabled { filter: grayscale(.6); cursor: wait; }
+.gbtn.fire { color: #fff; background: linear-gradient(#ff8a5c, #e2473b); box-shadow: inset 0 2px 0 #fff6, 0 5px 0 #9a2219, 0 7px 10px #0006; }
+.gbtn.fire:active { box-shadow: inset 0 2px 0 #fff6, 0 1px 0 #9a2219; }
+.gbtn.mint { background: linear-gradient(#a6f0cb, #5fc39a); box-shadow: inset 0 2px 0 #fff8, 0 5px 0 #2f7d5c, 0 7px 10px #0006; }
+.gbtn.mint:active { box-shadow: inset 0 2px 0 #fff8, 0 1px 0 #2f7d5c; }
+
+/* ── 대화창 ── */
+.talk { display: flex; flex-direction: column; background: #161a33; border-left: 2px solid #0e1124; padding: 12px; gap: 10px; min-height: 0; }
+.talk h2 { margin: 0; font: 19px var(--display); color: var(--amber); }
+.feed { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; scrollbar-color: #3a4274 transparent; }
+.msg { background: #252b52; border-radius: 4px 14px 14px 14px; padding: 7px 11px; font-size: 14px; line-height: 1.45; max-width: 92%; animation: msgin .2s ease-out; }
+.msg .who { display: flex; justify-content: space-between; gap: 8px; font: 13px var(--body); color: #c9c4f5; }
+.msg .who span { font: 11px var(--body); opacity: .55; }
+.msg.bunsin { background: #3d3320; box-shadow: inset 3px 0 0 var(--amber); }
+.msg.bunsin .who { color: var(--amber); }
+.msg.rival { background: #3a2333; box-shadow: inset 3px 0 0 #ff7f74; }
+.msg.rival .who { color: #ff9a8f; }
+.msg.me { align-self: flex-end; border-radius: 14px 4px 14px 14px; background: #4a3f86; }
+.msg.me .who { color: #e3dcff; }
+.msg.news { max-width: 100%; border-radius: 10px; background: #2a2a40; border: 1px dashed #ffb54788; white-space: pre-line; font-size: 13px; }
+.msg.news .who { color: var(--amber); }
+.msg.act { background: none; padding: 0 4px; font-size: 12px; color: #a9a5cf; }
+@keyframes msgin { from { transform: translateY(6px); opacity: 0; } }
+.compose { display: flex; flex-direction: column; gap: 6px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font: 12px var(--body); color: #e3dcff; background: #2a3160; border: 1px solid #4b548f; border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+.chip:hover { background: #343c74; }
+.compose .row { display: flex; gap: 8px; align-items: stretch; }
+.compose textarea {
+  flex: 1; resize: none; border-radius: 12px; border: 2px solid #3a4274; background: #0f1329; color: var(--snow);
+  padding: 8px 10px; font: 15px/1.4 var(--body);
+}
+.compose textarea::placeholder { color: #7e7aa8; }
+.gbtn.send { flex: 0 0 80px; }
+.hint { margin: 0; font-size: 11px; color: #8d89b8; }
+
+/* ── 시작 판 · 알림 ── */
+.overlay { position: fixed; inset: 0; display: grid; place-items: center; z-index: 20; background: #0a0d1fcc; backdrop-filter: blur(4px); }
+.start-card { width: min(420px, 92vw); text-align: center; background: #1e2448; border: 2px solid #3a4274; border-radius: 24px; padding: 28px 24px; display: grid; gap: 12px; justify-items: center; }
+.start-card h2 { margin: 0; font: 26px var(--display); color: var(--amber); }
+.start-card p { margin: 0; color: #c9c4f5; }
+.start-card .gbtn { width: 100%; }
+.big-fish { width: 96px; animation: bob 1.8s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-6px) rotate(-4deg); } }
+.toast {
+  position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 30;
+  background: #fffdf7; color: var(--ink); padding: 9px 18px; border-radius: 16px; font-family: var(--display); border: 2px solid var(--ink);
+  box-shadow: 0 4px 0 #0005; animation: msgin .2s;
+}
+
+/* ── 좁은 화면: 골목 위, 대화창 아래로 ── */
+@media (max-width: 1000px) {
+  body { overflow: auto; }
+  .game { height: auto; grid-template: "hud" auto "scene" auto "talk" 60vh / minmax(0, 1fr); }
+  .hud { flex-wrap: wrap; padding: 8px 10px; }
+  .duel { flex-basis: 100%; order: 9; }
+  .when { flex: 1; }
+  .scene { grid-template-rows: 380px auto auto; }
+  .shops { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 4px 12px 10px; }
+  .dock { flex-wrap: wrap; padding: 10px 12px; }
+  .dock .gbtn { flex: 1 1 40%; }
+  .talk { border-left: 0; border-top: 2px solid #0e1124; }
+}
+@media (max-width: 600px) {
+  .stall { grid-template: "awn" auto "booth" auto "board" auto "chalk" auto / minmax(0, 1fr); }
+  .chalk { transform: none; display: flex; flex-wrap: wrap; gap: 0 14px; }
+  .kettle { display: none; }
+  .person { zoom: .62; }  /* 좁은 화면에서는 손님을 작게 그려 덜 붐비게 */
+  .street-hint { font-size: 12px; right: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ── 아래 조작판: 굽기 / 값 / 시식 ── */
+.dock { align-items: stretch; }
+.dock .gbtn.fire { flex: 1.3; }
+.gbtn.fire.urgent { animation: urgent .9s ease-in-out infinite; }
+@keyframes urgent { 50% { filter: brightness(1.2); box-shadow: inset 0 2px 0 #fff6, 0 5px 0 #9a2219, 0 0 18px 4px #ff6b4a; } }
+.stepper { flex: 1; display: flex; align-items: stretch; border-radius: 16px; background: #171d33; box-shadow: inset 0 2px 4px #0008; padding: 4px; gap: 4px; }
+.step { flex: 0 0 46px; border: 0; border-radius: 12px; cursor: pointer; font: 26px/1 var(--display); color: #3a2410;
+  background: linear-gradient(#ffe08a, #f4b63c); box-shadow: inset 0 2px 0 #fff8, 0 3px 0 #a86f12; }
+.step:active { transform: translateY(2px); box-shadow: inset 0 2px 0 #fff8, 0 1px 0 #a86f12; }
+.step:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.step-val { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--display); line-height: 1.15; }
+.step-val small { font: 11px var(--body); color: #a9a5cf; }
+.step-val b { font-size: 22px; color: var(--amber); }
+
+/* ── 손님 카드: 손님을 누르면 그 팀 위에 뜬다 ── */
+/* 붕어빵 봉투처럼: 크라프트 종이 머리띠 + 흰 종이 */
+.team-card {
+  position: absolute; left: 0; top: 0; z-index: 20; width: 248px; padding: 0 14px 14px; border-radius: 14px; color: var(--ink);
+  background: #fffaf0; border: 2.5px solid var(--ink); box-shadow: 0 5px 0 #0006, 0 14px 30px #0009; animation: cardin .18s ease-out; overflow: hidden;
+}
+.team-card h3 { margin: 0 -14px 0; padding: 10px 40px 8px 14px; font: 20px/1.2 var(--display); color: #3a2410;
+  background: #e9c98f; border-bottom: 2px dashed #a8783e; }
+.team-card p { margin: 0; font-size: 13px; }
+.tc-who { margin-top: 8px !important; color: #6b5a48; line-height: 1.45; }
+.tc-state { display: inline-block; margin: 8px 0 12px !important; padding: 3px 10px 3px 8px; border-radius: 999px; background: #233056; color: #fff3d6; font-size: 13px; }
+.tc-state::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--amber); vertical-align: 1px; box-shadow: 0 0 6px var(--amber); }
+.tc-actions { display: flex; flex-direction: column; gap: 10px; }
+.tc-actions .gbtn { min-height: 40px; }
+.tc-actions .gbtn span { font-size: 15px; }
+.tc-close { position: absolute; right: 8px; top: 7px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: #3a2410; }
+.tc-close:hover { background: #00000014; }
+.tc-close:focus-visible { outline: 3px solid var(--ink); outline-offset: -2px; }
+@keyframes cardin { from { transform: translateY(6px) scale(.96); opacity: 0; } }
+
+/* ── 내 심부름 쪽지: 시킨 일을 내가 하러 가는 동안 ── */
+.errand {
+  position: absolute; left: 92px; top: -6px; z-index: 9; width: max-content; max-width: 200px; transform: rotate(2deg);
+  padding: 5px 10px 5px 26px; font: 12px/1.35 var(--body); color: var(--ink);
+  background: #fff3b0; border: 2px solid var(--ink); border-radius: 4px; box-shadow: 0 3px 0 #0004;
+}
+.errand::before { content: ""; position: absolute; left: 7px; top: 50%; width: 11px; height: 11px; margin-top: -7px; border-radius: 50%;
+  border: 2px solid var(--ink); border-right-color: transparent; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── 팔릴 때 떠오르는 글자 ── */
+.float { position: absolute; z-index: 12; pointer-events: none; font: 22px var(--num); white-space: nowrap; text-shadow: 2px 2px 0 var(--ink); animation: floatup 1.6s ease-out forwards; }
+.float.ours { color: #ffe08a; }
+.float.theirs { color: #d8c8ff; font-size: 18px; }
+@keyframes floatup { 0% { transform: translate(-50%, 0) scale(.6); opacity: 0; } 15% { transform: translate(-50%, -8px) scale(1.15); opacity: 1; } 100% { transform: translate(-50%, -70px); opacity: 0; } }
+
+/* ── 소식 고르기 · 새 소식 ── */
+.talk-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tabs { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: #0f1329; }
+.tab { border: 0; background: none; color: #a9a5cf; font: 12px var(--body); padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+.tab.on { background: #3a4274; color: #fff; }
+.tab:focus-visible { outline: 2px solid #fff; }
+.feed-wrap { position: relative; flex: 1; min-height: 0; display: flex; }
+.feed-wrap .feed { flex: 1; }
+.feed[data-filter="talk"] .msg.act, .feed[data-filter="talk"] .msg.news { display: none; }
+.feed[data-filter="shop"] .msg:not(.act):not(.news):not(.me) { display: none; }
+.new-pill { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); border: 0; cursor: pointer; border-radius: 999px; padding: 5px 14px;
+  font: 12px var(--body); color: var(--ink); background: var(--amber); box-shadow: 0 3px 0 #a86f12; }
+.msg.act.sale { color: #ffd98a; }
+.msg.act.lost { color: #c9b4ff; }
+
+/* ── 알림 판들: 불러오기 / 게임 방법 / 하루 마감 ── */
+.loading-card { display: grid; justify-items: center; gap: 8px; font: 18px var(--display); color: #c9c4f5; }
+.howto-card, .day-card { width: min(460px, 92vw); background: #1e2448; border: 2px solid #3a4274; border-radius: 24px; padding: 26px 24px 22px; display: grid; gap: 14px; animation: cardin .2s ease-out; }
+.howto-card h2, .day-card h2 { margin: 0; font: 24px var(--display); color: var(--amber); text-align: center; }
+.howto-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 12px; }
+.howto-steps li { position: relative; padding-left: 40px; font-size: 14px; line-height: 1.55; color: #d9d6f3; counter-increment: step; }
+.howto-steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  font: 16px var(--display); color: var(--ink); background: var(--amber); }
+.howto-steps b { display: block; font-size: 16px; color: #fff; }
+.howto-note { margin: 0; padding: 8px 12px; border-radius: 10px; background: #fff3b014; border: 1px dashed #fff3b066; font-size: 13px; color: #e9e3b8; }
+.de-day { margin: 0; text-align: center; font: 14px var(--display); color: #a9a5cf; }
+.day-card.win h2 { font-size: 34px; }
+.day-card.lose h2 { color: #c9b4ff; }
+.de-score { display: flex; justify-content: center; align-items: baseline; gap: 12px; font: 18px var(--display); }
+.de-score b { font-size: 44px; color: var(--amber); }
+.de-score .rv b { color: #c9b4ff; }
+.de-score .vs { opacity: .5; }
+.de-stats { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.de-stats div { padding: 8px; border-radius: 12px; background: #262c52; text-align: center; }
+.de-stats dt { font-size: 12px; color: #a9a5cf; }
+.de-stats dd { margin: 0; font: 19px var(--num); color: #fff; }
+.de-tip { margin: 0; text-align: center; font-size: 13px; color: #d9d6f3; }
+.day-card .gbtn, .howto-card .gbtn { width: 100%; }
+.hud, .scene, .dock, .team { user-select: none; -webkit-user-select: none; }
+@media (max-width: 600px) {
+  .team-card { width: min(240px, calc(100% - 16px)); }
+  .duel .side b { font-size: 20px; }
+  .logo span, .live { display: none; }
+  .when { flex: 1 0 110px; }
+  .when-top { white-space: nowrap; gap: 6px; }
+  .team-name { display: none; }  /* 좁은 화면에서는 이름표가 겹친다. 누르면 카드에 이름이 나온다 */
+}
+
+.mock-note{position:fixed;right:356px;top:68px;z-index:40;background:#0009;color:#d9d6f3;font-size:12px;padding:4px 12px;border-radius:999px;pointer-events:none}@media(max-width:1000px){.mock-note{right:8px;top:auto;bottom:8px;position:fixed}}
+</style>
+</head>
+<body>
+  <div class="game">
+    <!-- 머리: 날짜·시각 / 오늘 손님 다툼 / 돈 -->
+    <header class="hud">
+      <div class="logo">
+        <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M4 12 Q12 2 26 6 L36 2 L33 12 L36 22 L26 18 Q12 22 4 12Z" fill="#e3a046" stroke="#5a3410" stroke-width="2"/><circle cx="10" cy="10.5" r="1.8" fill="#5a3410"/></svg>
+        <span>붕어빵 골목</span>
+      </div>
+      <div class="when" title="장사는 오후 5시부터 밤 11시까지">
+        <div class="when-top"><span><b id="day">1</b>일차</span><span id="clock-time">오후 5:00</span></div>
+        <div class="track"><div class="fill" id="day-fill"></div></div>
+      </div>
+      <div class="duel" role="group" aria-label="오늘 받은 손님 수">
+        <span class="side me">나 <b id="our-guests">0</b></span>
+        <div class="rope" aria-hidden="true"><div class="rope-me" id="rope-me"></div><span class="knot" id="knot"></span></div>
+        <span class="side rv"><b id="rival-guests">0</b> 왕붕어</span>
+      </div>
+      <div class="coin" id="coin"><span class="coin-ico" aria-hidden="true"></span><b id="cash">0</b>원</div>
+      <div class="wins" title="왕붕어보다 손님을 많이 받은 날">이긴 날 <b id="wins">0</b></div>
+      <div class="live"><span class="status-dot" id="live-dot"></span><span id="live-text">연결 중</span></div>
+      <button class="icon-btn" id="help-btn" aria-label="게임 방법 보기">?</button>
+    </header>
+
+    <!-- 골목: 위는 사람들이 걷는 인도, 아래는 포장마차 두 곳 -->
+    <main class="scene" aria-label="골목">
+      <div class="street" id="street">
+        <div class="sky" aria-hidden="true"></div>
+        <div class="skyline" aria-hidden="true"></div>
+        <div class="snow" aria-hidden="true"></div>
+        <svg class="beams" id="beams" aria-hidden="true"></svg>
+        <p class="street-hint" id="street-hint">지나가는 손님을 눌러 말을 걸어 보세요</p>
+        <div class="team-card hidden" id="team-card" role="dialog" aria-labelledby="tc-name">
+          <button class="tc-close" id="tc-close" aria-label="닫기">×</button>
+          <h3 id="tc-name"></h3>
+          <p class="tc-who" id="tc-who"></p>
+          <p class="tc-state" id="tc-state"></p>
+          <div class="tc-actions">
+            <button class="gbtn" id="tc-talk"><span>말 걸기</span></button>
+            <button class="gbtn mint" id="tc-sample"><span>시식 주며 권하기</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="shops">
+        <section class="stall ours" aria-label="내 가게">
+          <div class="glow" aria-hidden="true"></div>
+          <div class="awn"></div>
+          <div class="bulb"></div>
+          <div class="booth">
+            <div class="keeper me">
+              <div class="say" id="say-bunsin"></div>
+              <div class="errand hidden" id="errand" aria-live="polite"></div>
+              <div id="fig-me"></div>
+            </div>
+            <div class="grill">
+              <div class="steam" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="mold" id="mold" aria-label="붕어빵 틀"></div>
+            </div>
+            <svg class="kettle" viewBox="0 0 60 50" aria-hidden="true"><path d="M8 22 Q2 16 4 10" stroke="#2b1d14" stroke-width="3" fill="none"/><path d="M14 18 Q30 8 46 18 L48 42 Q30 48 12 42 Z" fill="#d98a2b" stroke="#2b1d14" stroke-width="2.5"/><path d="M18 16 Q30 2 42 16" stroke="#2b1d14" stroke-width="3" fill="none"/><path d="M46 24 Q56 22 58 14" stroke="#2b1d14" stroke-width="3.5" fill="none"/><ellipse cx="30" cy="13" rx="5" ry="2.5" fill="#2b1d14"/></svg>
+          </div>
+          <div class="board"><span>내 붕어빵</span><small>3개 <b id="price-board">1,000</b>원</small></div>
+          <div class="chalk" aria-label="가게 현황">
+            <p>진열 <b id="stock">0</b>개</p>
+            <p>굽는 중 <b id="baking">0</b>개</p>
+            <p id="wait-stat">기다림 <b id="waiting">0</b>팀</p>
+            <p>놓침 <b id="missed">0</b>팀</p>
+            <p>오늘 판 <b id="sold">0</b>개</p>
+          </div>
+        </section>
+
+        <section class="stall theirs" aria-label="왕붕어">
+          <div class="glow" aria-hidden="true"></div>
+          <div class="awn"></div>
+          <div class="bulb"></div>
+          <div class="booth">
+            <div class="keeper rival"><div class="say" id="say-rival"></div><div id="fig-rival"></div></div>
+            <div class="grill">
+              <div class="steam" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="mold" id="rival-mold" aria-hidden="true"></div>
+            </div>
+          </div>
+          <div class="board"><span>왕붕어</span></div>
+          <div class="chalk"><p>오늘 손님 <b id="rival-today">0</b>팀</p></div>
+        </section>
+      </div>
+
+      <nav class="dock" aria-label="가게 일">
+        <button class="gbtn fire" id="bake-btn"><span>12개 굽기</span><small id="bake-sub">재료비 2,000원</small></button>
+        <div class="stepper" role="group" aria-label="한 봉지 값">
+          <button class="step" data-say="한 봉지 값을 100원 내려" aria-label="값 100원 내리기">−</button>
+          <div class="step-val"><small>한 봉지(3개)</small><span><b id="price">1,000</b>원</span></div>
+          <button class="step" data-say="한 봉지 값을 100원 올려" aria-label="값 100원 올리기">+</button>
+        </div>
+        <button class="gbtn mint" data-say="지금 말 거는 손님에게 시식 하나 건네"><span>시식 주기</span><small>지금 말 거는 손님에게</small></button>
+      </nav>
+    </main>
+
+    <!-- 대화창: 골목 소식과 내가 할 일 -->
+    <aside class="talk" aria-label="골목 소식">
+      <div class="talk-head">
+        <h2>골목 소식</h2>
+        <div class="tabs" role="tablist" aria-label="소식 고르기">
+          <button class="tab on" role="tab" aria-selected="true" data-filter="all">전체</button>
+          <button class="tab" role="tab" aria-selected="false" data-filter="talk">대화</button>
+          <button class="tab" role="tab" aria-selected="false" data-filter="shop">가게 일</button>
+        </div>
+      </div>
+      <div class="feed-wrap">
+        <div class="feed" id="feed" data-filter="all" aria-live="polite"></div>
+        <button class="new-pill hidden" id="new-pill">새 소식 보기</button>
+      </div>
+      <div class="compose">
+        <div class="chips">
+          <button class="chip" data-fill="&quot;">따옴표로 그대로 말하기</button>
+          <button class="chip" data-fill="무슨 얘기 하는지 잘 듣고 니즈에 맞춰 권해">듣고 권하기</button>
+          <button class="chip" data-fill="손님이 기다리면 바로 12개 구워">기다리면 굽기</button>
+        </div>
+        <div class="row">
+          <textarea id="say" rows="2" maxlength="300" placeholder="나에게 시킬 일 (예: 지훈과 서연에게 손 녹이라고 하나씩 권해)"></textarea>
+          <button class="gbtn send" id="send-btn"><span>보내기</span></button>
+        </div>
+        <p class="hint">따옴표("…") 안의 말은 한 글자도 바꾸지 않고 그대로 말해요.</p>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 처음 불러올 때 -->
+  <div class="overlay" id="loading">
+    <div class="loading-card">
+      <svg viewBox="0 0 40 24" class="big-fish" aria-hidden="true"><path d="M4 12 Q12 2 26 6 L36 2 L33 12 L36 22 L26 18 Q12 22 4 12Z" fill="#e3a046" stroke="#5a3410" stroke-width="1.5"/><circle cx="10" cy="10.5" r="1.6" fill="#5a3410"/></svg>
+      <p>골목에 불 켜는 중…</p>
+    </div>
+  </div>
+
+  <!-- 가게 열기 / 다시 열기 -->
+  <div class="overlay hidden" id="start-panel">
+    <div class="start-card">
+      <svg viewBox="0 0 40 24" class="big-fish" aria-hidden="true"><path d="M4 12 Q12 2 26 6 L36 2 L33 12 L36 22 L26 18 Q12 22 4 12Z" fill="#e3a046" stroke="#5a3410" stroke-width="1.5"/><circle cx="10" cy="10.5" r="1.6" fill="#5a3410"/></svg>
+      <h2 id="start-title">내 붕어빵 가게를 열까요?</h2>
+      <p>골목은 사람마다 따로 열려요. 문을 열면 손님들이 지나가기 시작해요.</p>
+      <button class="gbtn fire" id="start-btn"><span>가게 문 열기</span></button>
+      <small id="start-error" role="alert"></small>
+    </div>
+  </div>
+
+  <!-- 게임 방법 -->
+  <div class="overlay hidden" id="howto" role="dialog" aria-labelledby="howto-title">
+    <div class="howto-card">
+      <h2 id="howto-title">오늘 밤, 왕붕어보다 손님을 많이</h2>
+      <ol class="howto-steps">
+        <li><b>손님을 눌러 말을 걸어요.</b> 내가 가게에서 그 손님을 불러 세워요. 손님은 고민하다가 우리 가게, 왕붕어, 그냥 지나가기 중 하나를 골라요.</li>
+        <li><b>붕어빵이 떨어지기 전에 구워요.</b> 손님이 왔는데 진열대가 비면 기다리다 그냥 가 버려요.</li>
+        <li><b>값과 시식으로 마음을 움직여요.</b> 싸게 팔면 많이 오고, 시식은 망설이는 손님에게 잘 먹혀요.</li>
+      </ol>
+      <p class="howto-note">나는 에이전트라 시킨 일을 하기까지 10초쯤 걸려요. 가게 위 쪽지에 지금 하러 가는 일이 보여요.</p>
+      <button class="gbtn fire" id="howto-ok"><span>장사 시작</span></button>
+    </div>
+  </div>
+
+  <!-- 하루 마감 -->
+  <div class="overlay hidden" id="day-end" role="dialog" aria-labelledby="de-title">
+    <div class="day-card">
+      <p class="de-day" id="de-day"></p>
+      <h2 id="de-title"></h2>
+      <div class="de-score"><span class="me">나 <b id="de-ours">0</b></span><span class="vs">:</span><span class="rv"><b id="de-rival">0</b> 왕붕어</span></div>
+      <dl class="de-stats">
+        <div><dt>번 돈</dt><dd id="de-earn">0원</dd></div>
+        <div><dt>판 붕어빵</dt><dd id="de-sold">0개</dd></div>
+        <div><dt>놓친 손님</dt><dd id="de-missed">0팀</dd></div>
+      </dl>
+      <p class="de-tip" id="de-tip"></p>
+      <button class="gbtn fire" id="de-ok"><span>다음 날 장사하기</span></button>
+    </div>
+  </div>
+
+  <div class="mock-note">목업 · 가짜 손님으로 움직여요. 실제 월드와 연결되어 있지 않아요</div>
+  <script>
+const PEOPLE = [{"name": "지훈", "props": {"place": "spot_1", "번호": 1, "결정": 1, "무리": "지훈과 서연", "얼굴": "🧑", "성별": "남", "힌트": "27살", "고민": 0, "오늘결정": ""}}, {"name": "서연", "props": {"place": "spot_1", "번호": 1, "결정": 0, "무리": "지훈과 서연", "얼굴": "👩", "성별": "여", "힌트": "26살", "고민": 0, "오늘결정": ""}}, {"name": "미경", "props": {"place": "spot_2", "번호": 2, "결정": 1, "무리": "미경과 도윤", "얼굴": "👩‍🦱", "성별": "여", "힌트": "38살", "고민": 0, "오늘결정": ""}}, {"name": "도윤", "props": {"place": "spot_2", "번호": 2, "결정": 0, "무리": "미경과 도윤", "얼굴": "👦", "성별": "남", "힌트": "7살", "고민": 0, "오늘결정": ""}}, {"name": "하은", "props": {"place": "spot_3", "번호": 3, "결정": 1, "무리": "하은과 지우", "얼굴": "👧", "성별": "여", "힌트": "18살", "고민": 0, "오늘결정": ""}}, {"name": "지우", "props": {"place": "spot_3", "번호": 3, "결정": 0, "무리": "하은과 지우", "얼굴": "🧒", "성별": "여", "힌트": "18살", "고민": 0, "오늘결정": ""}}, {"name": "예린", "props": {"place": "spot_4", "번호": 4, "결정": 1, "무리": "순자 할머니와 예린", "얼굴": "👧", "성별": "여", "힌트": "12살", "고민": 0, "오늘결정": ""}}, {"name": "순자", "props": {"place": "spot_4", "번호": 4, "결정": 0, "무리": "순자 할머니와 예린", "얼굴": "👵", "성별": "여", "힌트": "74살", "고민": 0, "오늘결정": ""}}, {"name": "박 과장", "props": {"place": "spot_5", "번호": 5, "결정": 1, "무리": "박 과장과 이 대리", "얼굴": "👨‍💼", "성별": "남", "힌트": "45살", "고민": 0, "오늘결정": ""}}, {"name": "이 대리", "props": {"place": "spot_5", "번호": 5, "결정": 0, "무리": "박 과장과 이 대리", "얼굴": "🧑‍💼", "성별": "남", "힌트": "31살", "고민": 0, "오늘결정": ""}}, {"name": "민수", "props": {"place": "spot_6", "번호": 6, "결정": 1, "무리": "민수", "얼굴": "🛵", "성별": "남", "힌트": "29살", "고민": 0, "오늘결정": ""}}, {"name": "태현", "props": {"place": "spot_7", "번호": 7, "결정": 1, "무리": "태현과 지아", "얼굴": "🧑‍🎓", "성별": "남", "힌트": "23살", "고민": 0, "오늘결정": ""}}, {"name": "지아", "props": {"place": "spot_7", "번호": 7, "결정": 0, "무리": "태현과 지아", "얼굴": "👩‍🎓", "성별": "여", "힌트": "22살", "고민": 0, "오늘결정": ""}}, {"name": "성호", "props": {"place": "spot_8", "번호": 8, "결정": 1, "무리": "성호와 서아", "얼굴": "👨", "성별": "남", "힌트": "36살", "고민": 0, "오늘결정": ""}}, {"name": "서아", "props": {"place": "spot_8", "번호": 8, "결정": 0, "무리": "성호와 서아", "얼굴": "👧", "성별": "여", "힌트": "5살", "고민": 0, "오늘결정": ""}}, {"name": "Emma", "props": {"place": "spot_9", "번호": 9, "결정": 1, "무리": "Emma와 Lucas", "얼굴": "👱‍♀️", "성별": "여", "힌트": "25살", "고민": 0, "오늘결정": ""}}, {"name": "Lucas", "props": {"place": "spot_9", "번호": 9, "결정": 0, "무리": "Emma와 Lucas", "얼굴": "🧔", "성별": "남", "힌트": "27살", "고민": 0, "오늘결정": ""}}, {"name": "수빈", "props": {"place": "spot_10", "번호": 10, "결정": 1, "무리": "수빈과 나래", "얼굴": "🙋‍♀️", "성별": "여", "힌트": "28살", "고민": 0, "오늘결정": ""}}, {"name": "나래", "props": {"place": "spot_10", "번호": 10, "결정": 0, "무리": "수빈과 나래", "얼굴": "🙆‍♀️", "성별": "여", "힌트": "28살", "고민": 0, "오늘결정": ""}}, {"name": "영철", "props": {"place": "spot_11", "번호": 11, "결정": 1, "무리": "영철과 말순", "얼굴": "👴", "성별": "남", "힌트": "78살", "고민": 0, "오늘결정": ""}}, {"name": "말순", "props": {"place": "spot_11", "번호": 11, "결정": 0, "무리": "영철과 말순", "얼굴": "👵", "성별": "여", "힌트": "76살", "고민": 0, "오늘결정": ""}}, {"name": "준혁", "props": {"place": "spot_12", "번호": 12, "결정": 1, "무리": "준혁", "얼굴": "😔", "성별": "남", "힌트": "27살", "고민": 0, "오늘결정": ""}}, {"name": "은호", "props": {"place": "spot_13", "번호": 13, "결정": 1, "무리": "은호와 은비", "얼굴": "🧑", "성별": "남", "힌트": "15살", "고민": 0, "오늘결정": ""}}, {"name": "은비", "props": {"place": "spot_13", "번호": 13, "결정": 0, "무리": "은호와 은비", "얼굴": "👧", "성별": "여", "힌트": "13살", "고민": 0, "오늘결정": ""}}, {"name": "정원", "props": {"place": "spot_14", "번호": 14, "결정": 1, "무리": "정원과 혜린", "얼굴": "👩‍⚕️", "성별": "여", "힌트": "30살", "고민": 0, "오늘결정": ""}}, {"name": "혜린", "props": {"place": "spot_14", "번호": 14, "결정": 0, "무리": "정원과 혜린", "얼굴": "🧑‍⚕️", "성별": "여", "힌트": "27살", "고민": 0, "오늘결정": ""}}, {"name": "다은", "props": {"place": "spot_15", "번호": 15, "결정": 1, "무리": "상우와 다은", "얼굴": "👰", "성별": "여", "힌트": "31살", "고민": 0, "오늘결정": ""}}, {"name": "상우", "props": {"place": "spot_15", "번호": 15, "결정": 0, "무리": "상우와 다은", "얼굴": "🤵", "성별": "남", "힌트": "32살", "고민": 0, "오늘결정": ""}}, {"name": "건우", "props": {"place": "spot_16", "번호": 16, "결정": 1, "무리": "건우와 시우", "얼굴": "👦", "성별": "남", "힌트": "11살", "고민": 0, "오늘결정": ""}}, {"name": "시우", "props": {"place": "spot_16", "번호": 16, "결정": 0, "무리": "건우와 시우", "얼굴": "🧒", "성별": "남", "힌트": "8살", "고민": 0, "오늘결정": ""}}, {"name": "소희", "props": {"place": "spot_17", "번호": 17, "결정": 1, "무리": "소희", "얼굴": "👩‍💼", "성별": "여", "힌트": "24살", "고민": 0, "오늘결정": ""}}, {"name": "동민", "props": {"place": "spot_18", "번호": 18, "결정": 1, "무리": "동민과 수아", "얼굴": "🧑‍💻", "성별": "남", "힌트": "30살", "고민": 0, "오늘결정": ""}}, {"name": "수아", "props": {"place": "spot_18", "번호": 18, "결정": 0, "무리": "동민과 수아", "얼굴": "👩‍🦰", "성별": "여", "힌트": "29살", "고민": 0, "오늘결정": ""}}, {"name": "덕배", "props": {"place": "spot_19", "번호": 19, "결정": 1, "무리": "덕배와 춘식", "얼굴": "🧓", "성별": "남", "힌트": "58살", "고민": 0, "오늘결정": ""}}, {"name": "춘식", "props": {"place": "spot_19", "번호": 19, "결정": 0, "무리": "덕배와 춘식", "얼굴": "👨‍🦳", "성별": "남", "힌트": "57살", "고민": 0, "오늘결정": ""}}, {"name": "카이", "props": {"place": "spot_20", "번호": 20, "결정": 1, "무리": "카이와 루나", "얼굴": "📹", "성별": "남", "힌트": "26살", "고민": 0, "오늘결정": ""}}, {"name": "루나", "props": {"place": "spot_20", "번호": 20, "결정": 0, "무리": "카이와 루나", "얼굴": "🎤", "성별": "여", "힌트": "25살", "고민": 0, "오늘결정": ""}}];
+const TALK = {"1": ["서연: 아 손 시려… / 지훈: 내 주머니에 넣어. 근데 뭐 따뜻한 거 없나?", "서연: 오늘 100일인데 그냥 걷기만 해? / 지훈: 이번 달 좀 빠듯해서…", "지훈: 추운데 들어갈 데 없나? / 서연: 카페는 너무 비싸잖아"], "2": ["도윤: 엄마 배고파! / 미경: 조금만 참아, 집에 가면 저녁이야", "도윤: 저거 물고기 빵이다! / 미경: 저녁 먹어야지. 많이 먹으면 밥 안 먹잖아", "미경: 학원 끝나고 힘들었지? / 도윤: 응… 배에서 꼬르륵 소리 나"], "3": ["하은: 야 학원 10분 남았어! / 지우: 저녁 못 먹었는데 큰일이다", "지우: 단어 시험 몇 시였지? / 하은: 7시. 뛰어야 해", "하은: 편의점 줄 길더라 / 지우: 줄 서다 지각하면 끝이야"], "4": ["예린: 할머니 어릴 때는 뭐 사 먹었어? / 순자: 시장 어귀에서 파는 거… 그 맛이 그립네", "순자: 요새는 다 비싸고 맛이 없어 / 예린: 할머니 좋아하는 거 사 드릴게", "예린: 할머니 추우시죠? / 순자: 괜찮다, 옛날엔 이 정도는 춥지도 않았어"], "5": ["이 대리: 과장님 오늘 회식 빠지셨네요? / 박 과장: 애들 얼굴 본 지 오래됐어", "박 과장: 빈손으로 들어가기 좀 그렇지? / 이 대리: 애들은 뭐 좋아해요?", "박 과장: 이번 주도 늦었네 / 이 대리: 애들 아직 안 자죠? 뭐라도 사 가세요"], "6": ["민수: (통화) 네 5분이면 가요! …아 밥 못 먹었네", "민수: (혼잣말) 콜 세 개 밀렸다. 앉아서 먹을 시간은 없고", "민수: (통화) 사장님 픽업 지금 가요. 오늘 하루 종일 굶었네"], "7": ["지아: …… / 태현: 아직 화났어? 내가 잘못했다니까", "태현: 뭐 먹고 싶은 거 없어? / 지아: 몰라. 알아서 해", "지아: 너는 맨날 말로만 미안하대 / 태현: 그럼 어떻게 해야 풀릴까"], "8": ["서아: 아빠 물고기! 물고기 어디 있어? / 성호: 수족관은 다음 주에 가자", "서아: 아빠 나 심심해 / 성호: 뭐 재밌는 거 없나…", "성호: 오늘 어린이집에서 뭐 했어? / 서아: 물고기 그렸어! 빨간 물고기!"], "9": ["Emma: Lucas, Korean street food 어디? / Lucas: I want something 진짜 한국 스타일", "Lucas: 이거 뭐야? fish? / Emma: Let's take a picture first!", "Emma: 우리 내일 떠나요… 마지막 korean snack! / Lucas: Something warm, please"], "10": ["수빈: 아 단 거 땡겨 / 나래: 안 돼, 우리 오늘 필라테스 했잖아", "나래: 딱 한 입만 먹을까? / 수빈: 한 입이 한 봉지 되는 거 알지", "수빈: 이번 주 2킬로 뺐다 / 나래: 그럼 상으로 조금은 괜찮지 않아?"], "11": ["말순: 영감, 다리 아파요 / 영철: 어디 좀 앉았다 갈까", "영철: 오늘따라 바람이 차네 / 말순: 따뜻한 데서 좀 쉬어요", "말순: 병원 다녀오니 힘이 쭉 빠지네 / 영철: 잠깐 쉬었다 가세"], "12": ["준혁: (통화) 엄마 나 또 떨어졌어… 아냐 괜찮아", "준혁: (혼잣말) 열두 번째다. 오늘은 그냥 집에 가기 싫네", "준혁: (통화) 응, 밥은 먹었어… 사실 안 먹었어"], "13": ["은비: 오빠 나 팥 싫어 / 은호: 나도 싫거든? 슈크림 아니면 안 먹어", "은호: 붕어빵은 다 팥이잖아 / 은비: 슈크림 있는 데도 있대!", "은비: 엄마가 간식 사 먹으래 / 은호: 팥만 아니면 돼"], "14": ["혜린: 선배 저 쓰러질 것 같아요 / 정원: 열두 시간 서 있었으니까…", "정원: 당 떨어진다 / 혜린: 달달한 거 먹으면 살 것 같아요", "혜린: 오늘 응급실 미쳤죠 / 정원: 집에 가서 바로 자고 싶다"], "15": ["다은: 오늘 장 너무 많이 봤다 / 상우: 이번 달 가계부 빨간불이야", "상우: 마트보다 시장이 싸더라 / 다은: 하나 더 주는 데 없나?", "다은: 우리 간식비 줄이기로 했잖아 / 상우: 싸면 괜찮지 않아?"], "16": ["시우: 형 나도 먹고 싶어 / 건우: 우리 천 원밖에 없어", "건우: 천 원으로 뭐 사지? / 시우: 둘이 나눠 먹을 수 있는 거!", "시우: 형 혼자 먹으면 엄마한테 이를 거야 / 건우: 나눠 먹을 거라니까"], "17": ["소희: (통화) 엄마 첫날 끝났어! 너무 떨렸어", "소희: (혼잣말) 내일도 잘할 수 있을까… 실수 많이 했는데", "소희: (통화) 응 다들 잘해 줬어. 근데 진짜 긴장했어"], "18": ["동민: 아… 음식 괜찮았어요? / 수아: 네… (침묵)", "수아: 역이 이쪽이죠? / 동민: 아 네… 조금 더 걸을까요?", "동민: 혹시 좋아하는 간식 있어요? / 수아: 음… 겨울엔 그거요, 길에서 파는 거"], "19": ["춘식: 산 탔더니 배가 등에 붙었네 / 덕배: 뭐 든든한 거 없나", "덕배: 막걸리 전에 요기 좀 하자 / 춘식: 많이 주는 데로 가", "춘식: 무릎이 쑤시네 / 덕배: 배부터 채우자고"], "20": ["루나: 오늘 콘텐츠 뭐 찍지? / 카이: 겨울 길거리 간식 리뷰 어때?", "카이: 여러분 안녕하세요! …오늘 뭐 먹을까요? / 루나: 사연 있는 가게면 좋겠다", "루나: 조회수 잘 나오려면 특별한 게 있어야 해 / 카이: 사장님 인터뷰 따면 대박인데"]};
+// 목업용 가짜 월드: 실제 AgentriaSDK 대신 같은 함수 이름으로 장면·말·액션을 흉내 낸다. (PEOPLE, TALK는 빌드 때 앞에 붙는다)
+(() => {
+  const ME = "나의 분신", RIVAL = "왕사장";
+  const chars = [{ persona_name: ME, place: "our_shop", props: {} }, { persona_name: RIVAL, place: "rival_shop", props: {} }]
+    .concat(PEOPLE.map((p) => ({ persona_name: p.name, place: p.props.place, props: { ...p.props } })));
+  const shop = { key: "shop", props: { 틱: 1, 일차: 1, 금고: 50000, 손님: 0, 재고: 6, 굽는중: 0, 대기: 0, 판매: 0, 가격: 1000, 승리일수: 0, 놓친손님: 0 } };
+  const rival = { key: "rival", props: { 손님: 0 } };
+  const listeners = [];
+  let seq = 1, busy = new Set();
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const later = (ms, fn) => setTimeout(fn, ms);
+  const emit = (e) => listeners.forEach((l) => l({ seq: ++seq, created_time: new Date().toISOString(), ...e }));
+  const changed = (persona_name, action) => emit({ kind: "state", payload: { persona_name, action } });
+  const say = (name, text) => emit({ kind: "message", sender_type: name ? "inhabitant" : "world", payload: { persona_name: name || undefined, text } });
+  const team = (no) => chars.filter((c) => c.props["번호"] === no);
+  const payer = (no) => team(no).find((c) => c.props["결정"] === 1);
+  const who = (name) => chars.find((c) => c.persona_name === name);
+  const decided = (no) => !!payer(no).props["오늘결정"];
+  const decide = (no, verdict) => team(no).forEach((c) => { c.props["오늘결정"] = verdict; c.props["고민"] = 0; });
+  const teamNos = [...new Set(PEOPLE.map((p) => p.props["번호"]))];
+  const free = () => teamNos.filter((n) => !decided(n) && !busy.has(n));
+
+  // 손님 팀이 자기들끼리 나누는 이야기(행인 카드의 대화 예시)
+  function chatter() {
+    const no = pick(free()); if (!no) return;
+    const line = pick(TALK[no] || []); if (!line) return;
+    line.split(" / ").forEach((part, i) => {
+      const [name, ...rest] = part.split(": ");
+      later(i * 1600, () => say(name, rest.join(": ")));
+    });
+  }
+
+  // 사장님(나)이 손님에게 말을 걸면: 듣기 → 반응 → 고민 → 결정
+  function visit(no, sample) {
+    if (decided(no)) { say(ME, "저분들은 오늘 벌써 정하셨어요. 다른 손님께 가 볼게요!"); return; }
+    busy.add(no);
+    who(ME).place = `spot_${no}`; changed(ME);
+    const p = payer(no), mate = team(no).find((c) => c !== p) || p;
+    say(ME, sample ? "갓 구운 거 하나 맛보세요! 바삭하고 속이 꽉 찼어요 🍡"
+      : pick(["추우시죠? 갓 구운 붕어빵 하나 쥐어 보세요!", "안녕하세요! 오늘 붕어빵 정말 잘 구워졌어요", "지나가시다 냄새 맡으셨죠? 하나 드셔 보세요!"]));
+    if (sample) changed(ME, "give_sample");
+    later(2600, () => say(mate.persona_name, pick(["오, 냄새 좋다…", "얼마예요?", "따뜻해 보이긴 한다", "음… 어떡하지?"])));
+    later(5200, () => { p.props["고민"] = 1; changed(p.persona_name, "think_it_over"); say(p.persona_name, pick(["음, 잠깐만요…", "살까 말까…", "옆집도 있던데…"])); });
+    later(8400, () => {
+      const yes = Math.random() < (sample ? 0.85 : 0.65);
+      if (yes) {
+        decide(no, "우리 가게"); shop.props["손님"] += 1;
+        if (shop.props["재고"] >= 3) { shop.props["재고"] -= 3; shop.props["판매"] += 3; shop.props["금고"] += shop.props["가격"]; }
+        else shop.props["대기"] += 1;
+        changed(p.persona_name, "go_our_shop"); say(p.persona_name, "좋아요, 한 봉지 주세요!");
+      } else { decide(no, "지나감"); changed(p.persona_name, "walk_away"); say(p.persona_name, "다음에 올게요~"); }
+      who(ME).place = "our_shop"; busy.delete(no); changed(ME);
+    });
+  }
+
+  // 왕사장도 손님을 데려간다
+  function rivalVisit() {
+    const no = pick(free()); if (!no) return;
+    busy.add(no); who(RIVAL).place = `spot_${no}`; changed(RIVAL);
+    say(RIVAL, pick(["왕붕어는 크림이 두 배야! 이리 와 봐요", "우리 집은 한 마리 더 줘요!", "줄 서지 말고 왕붕어로 오세요~"]));
+    later(4500, () => {
+      if (Math.random() < 0.45) { decide(no, "왕붕어"); rival.props["손님"] += 1; changed(payer(no).persona_name, "go_rival_shop"); say(payer(no).persona_name, "그럼 저기로 가 볼까?"); }
+      who(RIVAL).place = "rival_shop"; busy.delete(no); changed(RIVAL);
+    });
+  }
+
+  // 틱: 굽기 완료, 대기 손님 처리, 하루 넘기기
+  function tick() {
+    const s = shop.props;
+    s["틱"] += 1;
+    if (s["굽는중"]) { s["재고"] += s["굽는중"]; s["굽는중"] = 0; }
+    while (s["대기"] && s["재고"] >= 3) { s["대기"] -= 1; s["재고"] -= 3; s["판매"] += 3; s["금고"] += s["가격"]; }
+    if (s["틱"] % 30 === 0) {
+      if (s["손님"] > rival.props["손님"]) s["승리일수"] += 1;
+      s["일차"] += 1; s["손님"] = 0; s["판매"] = 0; rival.props["손님"] = 0;
+      chars.forEach((c) => { if (c.props["번호"] != null) { c.props["오늘결정"] = ""; c.props["고민"] = 0; } });
+      say("", `[${s["일차"]}일차 영업 시작] 손님 20팀(37명)이 골목에 나왔습니다.`);
+    }
+    changed();
+  }
+
+  window.AgentriaSDK = {
+    getWorldMeta: async () => ({ world: { status: "ACTIVE" } }),
+    getWorldScene: async () => ({ world: { status: "ACTIVE" }, characters: chars, objects: [shop, rival], last_seq: seq }),
+    fetchWorldMessages: async () => ({ content: [] }),
+    startPersonalWorld: async () => ({}),
+    streamWorldEvents: (_api, o) => { listeners.push(o.onEvent); setTimeout(o.onOpen, 50); return { close() {} }; },
+    sendWorldMessage: async (_api, text) => {
+      const body = text.replace(`@${ME} `, "").trim();
+      const quoted = body.match(/^"(.+)"$/);
+      const go = body.match(/^(.+?)에게 /);
+      const no = go && (PEOPLE.find((p) => p.props["무리"] === go[1] || p.name === go[1]) || {}).props?.["번호"];
+      if (quoted) later(800, () => say(ME, quoted[1]));
+      else if (no) visit(no, /시식/.test(body));
+      else if (/구워/.test(body)) {
+        shop.props["굽는중"] = 12; shop.props["금고"] -= 2000; changed(ME, "bake_batch");
+        later(900, () => say(ME, "12개 굽기 시작했어요! 다음 점검 때 다 구워져요 🔥"));
+      } else if (/내려|올려/.test(body)) {
+        const up = /올려/.test(body);
+        shop.props["가격"] = Math.max(500, shop.props["가격"] + (up ? 100 : -100)); changed(ME, up ? "price_up" : "price_down");
+      } else if (/시식/.test(body)) {
+        const at = who(ME).place.match(/spot_(\d+)/);
+        at ? changed(ME, "give_sample") : later(800, () => say(ME, "시식은 손님을 먼저 눌러서 말을 걸 때 건넬게요!"));
+      } else later(900, () => say(ME, "알겠어요, 그렇게 해 볼게요!"));
+      return {};
+    },
+  };
+  setInterval(tick, 5000);
+  setInterval(chatter, 4500);
+  setInterval(rivalVisit, 17000);
+  later(1500, () => say("", "[1일차 영업 시작] 손님 20팀(37명)이 골목에 나왔습니다. 지나가는 손님을 눌러 말을 걸어 보세요."));
+})();
+
+</script>
+  <script>
+// 붕어빵 골목 그림: 손님·사장님·골목 건물·붕어빵·봉투(app.js가 쓴다)
+window.Art = (() => {
+  const INK = "#231a16";
+  const hashOf = (str) => [...str].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) >>> 0, 7);
+  const shade = (c, k) => "#" + [1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * k)).toString(16).padStart(2, "0")).join("");
+
+  // 손님: 겨울 외투 차림. 이름 해시로 외투 모양·색·머리·모자를 고른다(같은 사람은 늘 같은 모습)
+  const SKIN = ["#f7d7bd", "#efc6a2", "#e4b48e", "#d6a27c"];
+  const HAIR = ["#231a16", "#3a281c", "#563823", "#6e4a2e"];
+  const COATS = ["#2b2f3a", "#2f3e63", "#7d2f3a", "#c79a5b", "#e9e2d2", "#4f6b4e", "#d8a13c", "#d98c8c", "#5e8fb8", "#8a5a8c", "#b7462f", "#6f7a86"];
+  const COATS_OLD = ["#6b4a3a", "#7d2f3a", "#4f5a6b", "#8a6a4a", "#5b4a6b", "#3e4a3e"];
+  const ACC = ["#e2473b", "#f2c230", "#f4efe4", "#5fae8a", "#7aa7d9", "#e98bb3", "#9a6fd0", "#ef8a3c"];
+  const PANTS = ["#2c3142", "#3b4a6b", "#5a4a3c", "#43464d", "#6b7380"];
+  const BOOTS = ["#3a2a1f", "#5b3b26", "#2a2a2e", "#c8b59a"];
+  function personSvg({ name, age = 30, female = false }) {
+    let h = hashOf(name);  // 짧은 이름은 해시 위쪽 비트가 비어 있어 한 번 섞는다
+    h = Math.imul(h ^ (h >>> 16), 0x7feb352d); h = Math.imul(h ^ (h >>> 15), 0x846ca68b); h = (h ^ (h >>> 16)) >>> 0;
+    const pick = (a, s) => a[((h >>> s) ^ (h >>> (s + 13))) % a.length];
+    const kid = age < 9, child = age < 14, old = age >= 65;
+    const O = `stroke="${INK}" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"`;
+    const skin = pick(SKIN, 1), coat = pick(old ? COATS_OLD : COATS, 3), acc = pick(ACC, 6), pants = pick(PANTS, 9), boot = pick(BOOTS, 12);
+    const hair = old ? "#cfd2da" : name === "Emma" ? "#e7c36a" : pick(HAIR, 15);
+    const cut = kid ? 0 : (h >>> 17) % 4;            // 0 짧은 패딩, 1 롱패딩, 2 울 코트, 3 후드 점퍼
+    let hat = (h >>> 22) % 8;                         // 0 비니, 1 귀마개, 2 털모자 후드, 3 버킷햇, 4~7 없음
+    if (hat === 2 && cut > 1) hat = 0;
+    if (hat === 3 && (old || kid)) hat = 4;
+    const R = kid ? 10.5 : child ? 9.5 : 8.5, cy = 23 - R + (kid ? 1 : 0.5);
+    const dark = shade(coat, 0.78), mitt = h % 2 ? acc : shade(coat, 0.6);
+
+    const hem = cut === 1 ? 71 : cut === 2 ? 61 : cut === 3 ? 52 : 55;
+    const quilt = (n) => Array.from({ length: n }, (_, k) => { const y = 32 + k * 8; return `M9.8 ${y} Q20 ${y + 2.5} 30.2 ${y}`; }).join(" ");
+    const body = cut === 2
+      ? `<path d="M12 24 Q20 21.5 28 24 L31 ${hem} Q20 ${hem + 2.5} 9 ${hem}Z" fill="${coat}" ${O}/>
+         <path d="M16 23.5 L20 34 L24 23.5" fill="none" stroke="${dark}" stroke-width="1.4"/>
+         <circle cx="21.6" cy="40" r=".9" fill="${INK}"/><circle cx="21.6" cy="47" r=".9" fill="${INK}"/>
+         ${female ? `<rect x="9.6" y="43" width="20.8" height="3" fill="${dark}"/>` : ""}`
+      : cut === 3
+        ? `<ellipse cx="20" cy="23" rx="9.5" ry="3.6" fill="${dark}" ${O}/>
+           <path d="M11 24.5 Q20 21 29 24.5 L30 ${hem} Q20 ${hem + 2.5} 10 ${hem}Z" fill="${coat}" ${O}/>
+           <path d="M18 25 L17.6 31 M22 25 L22.4 31 M14 44 H26" stroke="${dark}" stroke-width="1.2" fill="none"/>`
+        : `<path d="M11 24.5 Q20 20.5 29 24.5 Q32 ${hem - 16} 30.8 ${hem} Q20 ${hem + 3} 9.2 ${hem} Q8 ${hem - 16} 11 24.5Z" fill="${coat}" ${O}/>
+           <path d="${quilt(cut === 1 ? 5 : 3)}" stroke="#0003" stroke-width="1.2" fill="none"/>
+           <path d="M20 26 V${hem + 1}" stroke="#0002" stroke-width="1"/>`;
+
+    const scarf = cut !== 3 && hat !== 2 && (h >>> 20) % 3 !== 0
+      ? `<path d="M12.5 22.6 Q20 27 27.5 22.6 L28 26.4 Q20 31 12 26.4Z" fill="${acc}" ${O}/><path d="M22.6 27.4 L24.6 36.5 L21.2 37 L20.4 28.2Z" fill="${acc}" ${O}/>`
+      : "";
+
+    // 머리카락: 뒷머리(얼굴 뒤) + 앞머리(얼굴 위)
+    let back = "", front = "";
+    const top = cy - R;                               // 정수리 y
+    if (old && female) {
+      back = "";
+      front = [[-7.5, 3], [-6, -0.5], [-2.6, -2.4], [1.6, -2.6], [5.6, -1], [7.8, 2.6]]
+        .map(([dx, dy]) => `<circle cx="${20 + dx}" cy="${top + 5 + dy}" r="3.3" fill="${hair}" ${O}/>`).join("")
+        + `<ellipse cx="20" cy="${top + 4.6}" rx="7" ry="3.6" fill="${hair}"/>`;
+    } else if (old) {
+      front = `<path d="M${20 - R + 0.3} ${cy + 1} Q${20 - R} ${cy - 5} ${20 - R + 3} ${cy - 6} L${20 - R + 3.5} ${cy}Z M${20 + R - 0.3} ${cy + 1} Q${20 + R} ${cy - 5} ${20 + R - 3} ${cy - 6} L${20 + R - 3.5} ${cy}Z" fill="${hair}" ${O}/>
+               <ellipse cx="17" cy="${top + 2.6}" rx="2.4" ry="1" fill="#fff" opacity=".45"/>`;
+    } else if (female) {
+      const style = (h >>> 25) % 3;                   // 0 긴 머리, 1 단발, 2 올림머리
+      const low = style === 0 ? 29 : style === 1 ? cy + 7.5 : 0;
+      if (low) back = `<path d="M${20 - R - 0.5} ${cy - 1} Q${20 - R - 0.5} ${top - 0.5} 20 ${top - 0.5} Q${20 + R + 0.5} ${top - 0.5} ${20 + R + 0.5} ${cy - 1} L${20 + R + 1.2} ${low} Q20 ${low + 2} ${20 - R - 1.2} ${low}Z" fill="${hair}" ${O}/>`;
+      else back = `<circle cx="20" cy="${top - 1}" r="3.6" fill="${hair}" ${O}/>`;
+      front = `<path d="M${20 - R + 0.2} ${cy + 1} Q${20 - R} ${top} 20 ${top} Q${20 + R} ${top} ${20 + R - 0.2} ${cy + 1} Q${20 + R - 2} ${cy - 4} 22 ${cy - 4.2} Q20.5 ${cy - 1.8} 16 ${cy - 2.4} Q${20 - R + 1.6} ${cy - 2.4} ${20 - R + 0.2} ${cy + 1}Z" fill="${hair}" ${O}/>`;
+    } else {
+      const style = (h >>> 25) % 2;
+      front = style
+        ? `<path d="M${20 - R + 0.3} ${cy} Q${20 - R - 1} ${top - 1} 20.5 ${top - 1} Q${20 + R + 1.4} ${top - 0.5} ${20 + R - 0.2} ${cy} Q${20 + R - 2.5} ${cy - 5} 19 ${cy - 4} Q${20 - R + 3} ${cy - 3.5} ${20 - R + 0.3} ${cy}Z" fill="${hair}" ${O}/>`
+        : `<path d="M${20 - R + 0.4} ${cy - 0.5} Q${20 - R + 0.4} ${top} 20 ${top} Q${20 + R - 0.4} ${top} ${20 + R - 0.4} ${cy - 0.5} Q${20 + R - 2} ${cy - 4} 23 ${cy - 4.5} Q21 ${cy - 2.6} 16 ${cy - 3.2} Q${20 - R + 2} ${cy - 3.2} ${20 - R + 0.4} ${cy - 0.5}Z" fill="${hair}" ${O}/>`;
+    }
+
+    // 모자
+    let hood = "", hatTop = "";
+    if (hat === 0) {
+      const b = shade(acc, 0.82);
+      hatTop = `<path d="M${20 - R - 0.6} ${cy - 1} Q${20 - R - 0.6} ${top - 3.5} 20 ${top - 3.5} Q${20 + R + 0.6} ${top - 3.5} ${20 + R + 0.6} ${cy - 1}Z" fill="${acc}" ${O}/>
+        <rect x="${20 - R - 1.2}" y="${cy - 4}" width="${2 * R + 2.4}" height="4" rx="2" fill="${b}" ${O}/>
+        <circle cx="20" cy="${top - 4}" r="2.6" fill="#f4efe4" ${O}/>`;
+      if (!old) front = "";
+    } else if (hat === 1) {
+      hatTop = `<path d="M${20 - R - 0.4} ${cy + 1} Q${20 - R} ${top - 2} 20 ${top - 2} Q${20 + R} ${top - 2} ${20 + R + 0.4} ${cy + 1}" fill="none" stroke="${INK}" stroke-width="2.6"/>
+        <path d="M${20 - R - 0.4} ${cy + 1} Q${20 - R} ${top - 2} 20 ${top - 2} Q${20 + R} ${top - 2} ${20 + R + 0.4} ${cy + 1}" fill="none" stroke="${acc}" stroke-width="1.2"/>
+        <circle cx="${20 - R - 0.4}" cy="${cy + 1.5}" r="3.1" fill="${acc}" ${O}/><circle cx="${20 + R + 0.4}" cy="${cy + 1.5}" r="3.1" fill="${acc}" ${O}/>`;
+    } else if (hat === 2) {
+      hood = `<path d="M${20 - R - 2.5} ${cy + 2} Q${20 - R - 3} ${top - 3.5} 20 ${top - 3.5} Q${20 + R + 3} ${top - 3.5} ${20 + R + 2.5} ${cy + 2} Q${20 + R + 2} ${cy + R + 1.5} 20 ${cy + R + 2} Q${20 - R - 2} ${cy + R + 1.5} ${20 - R - 2.5} ${cy + 2}Z" fill="${coat}" ${O}/>`;
+      hatTop = `<circle cx="20" cy="${cy}" r="${R + 0.9}" fill="none" stroke="${INK}" stroke-width="4.2"/><circle cx="20" cy="${cy}" r="${R + 0.9}" fill="none" stroke="#efe6d6" stroke-width="2.4" stroke-dasharray="1.6 .9"/>`;
+      front = female && !old ? `<path d="M${20 - R + 1.5} ${cy - 1} Q20 ${top + 1} ${20 + R - 1.5} ${cy - 1} Q20 ${cy - 4} ${20 - R + 1.5} ${cy - 1}Z" fill="${hair}"/>` : "";
+      back = "";
+    } else if (hat === 3) {
+      hatTop = `<path d="M${20 - R + 0.5} ${cy - 2} Q${20 - R + 1} ${top - 3} 20 ${top - 3} Q${20 + R - 1} ${top - 3} ${20 + R - 0.5} ${cy - 2}Z" fill="${acc}" ${O}/>
+        <path d="M${20 - R - 3} ${cy - 0.6} Q20 ${cy - 5} ${20 + R + 3} ${cy - 0.6} L${20 + R + 1.5} ${cy + 1} Q20 ${cy - 2.6} ${20 - R - 1.5} ${cy + 1}Z" fill="${shade(acc, 0.85)}" ${O}/>`;
+      if (!female) front = "";
+    } else if (old && !female && hat === 4) {
+      hatTop = `<path d="M${20 - R + 0.2} ${cy - 2} Q${20 - R + 1} ${top - 1.5} 20 ${top - 1.5} Q${20 + R - 1} ${top - 1.5} ${20 + R - 0.2} ${cy - 2} Q20 ${cy - 4} ${20 - R + 0.2} ${cy - 2}Z" fill="${shade(coat, 0.7)}" ${O}/>
+        <path d="M${20 - R + 1} ${cy - 2} Q16 ${cy - 4.2} 25 ${cy - 1.8} L23.5 ${cy - 0.4} Q16 ${cy - 2.4} ${20 - R + 1} ${cy - 0.6}Z" fill="${shade(coat, 0.55)}" ${O}/>`;
+    }
+
+    const ey = cy + 1, ex = kid ? 3.6 : 3.2, er = kid ? 1.2 : 1;
+    const glasses = (old && h % 2) || (!kid && h % 9 === 4)
+      ? `<circle cx="${20 - ex}" cy="${ey}" r="2.2" fill="#ffffff26" stroke="${INK}" stroke-width=".9"/><circle cx="${20 + ex}" cy="${ey}" r="2.2" fill="#ffffff26" stroke="${INK}" stroke-width=".9"/><path d="M${20 - ex + 2.2} ${ey} H${20 + ex - 2.2}" stroke="${INK}" stroke-width=".9"/>`
+      : "";
+    // 얼굴 부품은 .face(고개 돌림), 눈은 .eyes(깜빡임)로 묶는다
+    const face = `<g class="face"><g class="eyes"><ellipse cx="${20 - ex}" cy="${ey}" rx="${er * 0.9}" ry="${er * 1.15}" fill="${INK}"/><ellipse cx="${20 + ex}" cy="${ey}" rx="${er * 0.9}" ry="${er * 1.15}" fill="${INK}"/></g>
+      <ellipse cx="${20 - ex - 1.8}" cy="${ey + 2.6}" rx="1.7" ry="1.05" fill="#f2786c" opacity=".5"/><ellipse cx="${20 + ex + 1.8}" cy="${ey + 2.6}" rx="1.7" ry="1.05" fill="#f2786c" opacity=".5"/>
+      <path d="M18.8 ${ey + 3.4} Q20 ${ey + 4.4} 21.2 ${ey + 3.4}" stroke="${INK}" stroke-width="1" fill="none" stroke-linecap="round"/>${glasses}</g>`;
+    const ears = hat === 2 ? "" : `<circle cx="${20 - R + 0.2}" cy="${cy + 1.2}" r="1.9" fill="${skin}" ${O}/><circle cx="${20 + R - 0.2}" cy="${cy + 1.2}" r="1.9" fill="${skin}" ${O}/>`;
+    // 팔은 위팔 + 아래팔(.fore, 팔꿈치에서 굽는다). 다리는 엉덩이에서 돈다. 회전 중심은 style.css
+    const arm = (s) => { const m = (x) => (s < 0 ? x : 40 - x);
+      return `<g class="arm ${s < 0 ? "l" : "r"}"><path d="M${m(11.8)} 26 Q${m(7.6)} 27 ${m(7.1)} 32 L${m(6.9)} 38 Q${m(9.3)} 39.4 ${m(11.9)} 38 L${m(12.6)} 30Z" fill="${coat}" ${O}/>
+        <g class="fore"><path d="M${m(6.9)} 35.6 L${m(6.8)} 45.6 Q${m(9.2)} 47.2 ${m(11.8)} 45.6 L${m(11.9)} 35.6 Q${m(9.3)} 34.6 ${m(6.9)} 35.6Z" fill="${coat}" ${O}/><circle cx="${m(9.3)}" cy="47.6" r="2.7" fill="${mitt}" ${O}/></g></g>`; };
+    const leg = (s, x) => `<g class="leg ${s}"><rect x="${x}" y="48" width="5.6" height="28" rx="2.6" fill="${pants}" ${O}/><path d="M${x - 1.6} 74 H${x + 6.4} V79.6 Q${x + 6.4} 81 ${x + 5} 81 H${x - 1.4} Q${x - 2.8} 81 ${x - 2.8} 79.4 V76.6 Q${x - 2.8} 74 ${x - 1.6} 74Z" fill="${boot}" ${O}/></g>`;
+    const scale = kid ? 0.62 : child ? 0.76 : age < 18 ? 0.9 : 1;
+    // 사람마다 걸음 위상(--ph)과 보폭 빠르기(--sp)가 달라 같이 걸어도 발이 딱 맞지 않는다. 아이는 잰걸음, 노인은 느린 걸음
+    const ph = -((h >>> 4) % 1000) / 1000, sp = kid ? 0.78 : old ? 1.18 : 0.93 + ((h >>> 8) % 14) / 100;
+    return `<svg class="fig" viewBox="0 0 40 86" width="${Math.round(40 * scale)}" height="${Math.round(86 * scale)}" style="--ph:${ph.toFixed(3)};--sp:${sp.toFixed(2)}" aria-hidden="true">
+      <ellipse class="shadow" cx="20" cy="82" rx="12" ry="2.6" fill="#0007"/>
+      ${leg("l", 14.2)}${leg("r", 20.2)}
+      <g class="up">
+        <g class="hb">${hood}${back}</g>${body}${scarf}${arm(-1)}${arm(1)}
+        <g class="head">${ears}<circle cx="20" cy="${cy}" r="${R}" fill="${skin}" ${O}/>${face}${front}${hatTop}</g>
+      </g>
+    </svg>`;
+  }
+
+  // 가게 사장님: 가판 뒤에 선 상반신. 왼팔은 손님 부를 때 흔들고, 오른팔은 꼬챙이·집게로 붕어빵을 뒤집거나 봉투를 건넨다
+  function keeperSvg(rival) {
+    const O = `stroke="${INK}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"`;
+    const skin = rival ? "#efc6a2" : "#f7d7bd";
+    const sleeve = rival ? "#b8322a" : "#e9a23b";
+    const dy = rival ? 3 : 0;   // 왕사장은 콧수염 때문에 입이 조금 아래
+    const arm = (side, x) => `<g class="k-arm ${side}">
+        ${side === "r" ? (rival
+          ? `<path d="M${x + 5.5} 95 L${x + 20} 108 M${x + 5.5} 95 L${x + 17} 111" stroke="#c9ced6" stroke-width="2.4" stroke-linecap="round"/>`
+          : `<path d="M${x + 5.5} 95 L${x + 18} 112" stroke="#c9ced6" stroke-width="2.2" stroke-linecap="round"/>`) : ""}
+        <path d="M${x} 66 Q${x} 61 ${x + 5.5} 61 Q${x + 11} 61 ${x + 11} 66 L${x + 11.5} 90 H${x - 0.5}Z" fill="${sleeve}" ${O}/>
+        ${rival
+          ? `<rect x="${x - 1}" y="83" width="13" height="7" rx="3.5" fill="#f6f1e6" ${O}/><path d="M${x + 3} 86.5 h1 M${x + 7.5} 86.5 h1" stroke="${INK}" stroke-width="1.6"/>`
+          : `<rect x="${x - 0.5}" y="78" width="12" height="12" rx="3" fill="#f4efe4" ${O}/><path d="M${x} 82 H${x + 11}" stroke="#e2473b" stroke-width="2"/>`}
+        <circle cx="${x + 5.5}" cy="95" r="5" fill="${skin}" ${O}/>
+        ${side === "r" ? `<g class="k-bag"><path d="M${x - 1} 98 h13 l1.5 15 h-16z" fill="#e9c98f" ${O}/><path d="M${x + 2} 98 q3.5 -6 7 0" stroke="${INK}" stroke-width="1.6" fill="none"/><path d="M${x + 1.5} 105 h10" stroke="#c99a52" stroke-width="1.4"/></g>` : ""}
+      </g>`;
+    const torso = rival
+      ? `<path d="M8 104 Q6 80 16 66 Q24 60 33 59 L57 59 Q66 60 74 66 Q84 80 82 104 Z" fill="#b8322a" ${O}/>
+         <path d="M36 61 L45 104 L54 61Z" fill="#f2e3b8" ${O}/>
+         <path d="M41 70 h0 M43 80 h0 M45 90 h0" stroke="#d9a63a" stroke-width="3.4" stroke-linecap="round"/>
+         <path d="M13 67 Q24 57 45 60 Q66 57 77 67 Q74 76 62 74 Q54 72 45 66 Q36 72 28 74 Q16 76 13 67Z" fill="#f6f1e6" ${O}/>
+         <path d="M20 68 v2.6 M30 66 v2.6 M60 66 v2.6 M70 68 v2.6" stroke="${INK}" stroke-width="1.8"/>
+         <path d="M14 97 Q12 86 16 76 M76 97 Q78 86 74 76" stroke="#0003" stroke-width="1.6" fill="none"/>
+         <circle cx="64" cy="86" r="7.5" fill="#f2c230" ${O}/><text x="64" y="89.5" text-anchor="middle" font-size="10" font-weight="700" fill="#7a3a10">王</text>`
+      : `<path d="M14 104 L15 74 Q17 62 31 60 L59 60 Q73 62 75 74 L76 104 Z" fill="#2f3e63" ${O}/>
+         <path d="M15 80 Q30 83 45 82 Q60 83 75 80 M15 92 Q30 95 45 94 Q60 95 75 92" stroke="#0003" stroke-width="1.5" fill="none"/>
+         <path d="M33 58 Q45 66 57 58 L54 63 Q45 69 36 63Z" fill="#e9a23b" ${O}/>
+         <path d="M30 67 L60 67 L62.5 104 L27.5 104Z" fill="#fbf3e2" ${O}/><rect x="30.4" y="67.6" width="29.2" height="4" fill="#e2473b"/>
+         <path d="M31 67 L36 58 M59 67 L54 58" stroke="#fbf3e2" stroke-width="3"/>
+         <path d="M33 99 H57" stroke="#0001" stroke-width="2"/>
+         <path d="M4 12 Q12 2 26 6 L36 2 L33 12 L36 22 L26 18 Q12 22 4 12Z" transform="translate(36 81) scale(.5)" fill="#e7a548" stroke="#a86a22" stroke-width="2.4"/>`;
+    const head = rival
+      ? `<path d="M26 36 Q22 30 26.5 26 Q26 21 31.5 20.5 Q30 27 32.5 31 Q28 31 26 36Z M64 36 Q68 30 63.5 26 Q64 21 58.5 20.5 Q60 27 57.5 31 Q62 31 64 36Z" fill="#8f8f96" ${O}/>
+         <ellipse cx="38" cy="21.5" rx="5" ry="2.2" fill="#fff" opacity=".5"/>
+         <g transform="rotate(-8 45 14)"><path d="M31 18 L32.5 3 L38.5 10 L45 0 L51.5 10 L57.5 3 L59 18 Z" fill="#f2c230" ${O}/><rect x="31" y="14.5" width="28" height="4.5" rx="1.5" fill="#d99a1c" ${O}/>
+           <circle cx="45" cy="9.5" r="2" fill="#e2473b" stroke="${INK}" stroke-width="1"/><circle cx="37.5" cy="16.7" r="1.2" fill="#5fae8a"/><circle cx="52.5" cy="16.7" r="1.2" fill="#7aa7d9"/></g>
+         <path d="M32 29 L41 31 M49 31 L58 29" stroke="#3a3a3a" stroke-width="3.4" stroke-linecap="round"/>
+         <path d="M36 52 Q45 56 54 52" stroke="#0004" stroke-width="1.4" fill="none"/>`
+      : `<path d="M26.5 34 Q25.5 17 45 15.5 Q64.5 17 63.5 34 Q58 26 45 27 Q32 26 26.5 34Z" fill="#3a281c" ${O}/>
+         <path d="M25.5 30 Q25 12.5 45 11.5 Q65 12.5 64.5 30 Q45 22.5 25.5 30Z" fill="#e2473b" ${O}/>
+         <circle cx="35" cy="20" r="1.3" fill="#fbf3e2"/><circle cx="45" cy="16.5" r="1.3" fill="#fbf3e2"/><circle cx="55" cy="20" r="1.3" fill="#fbf3e2"/><circle cx="40" cy="24.5" r="1.1" fill="#fbf3e2"/><circle cx="50" cy="24.5" r="1.1" fill="#fbf3e2"/>
+         <path d="M62 21 L72.5 15 L70.5 23Z M62 24 L71.5 28.5 L63 30Z" fill="#e2473b" ${O}/>
+         <path d="M34 30 Q38 28 41 30 M49 30 Q52 28 56 30" stroke="#3a281c" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+    return `<svg class="kfig" viewBox="0 0 90 104" aria-hidden="true">
+      <g class="k-all">
+        <rect x="39" y="48" width="12" height="13" fill="${skin}" ${O}/>
+        ${torso}
+        <g class="k-head">
+          <circle cx="26.5" cy="37" r="4.5" fill="${skin}" ${O}/><circle cx="63.5" cy="37" r="4.5" fill="${skin}" ${O}/>
+          <circle cx="45" cy="34" r="19" fill="${skin}" ${O}/>
+          ${head}
+          <g class="k-eyes"><ellipse cx="38" cy="36.5" rx="2.2" ry="${rival ? 2 : 2.8}" fill="${INK}"/><ellipse cx="52" cy="36.5" rx="2.2" ry="${rival ? 2 : 2.8}" fill="${INK}"/><circle cx="38.8" cy="35.4" r=".85" fill="#fff"/><circle cx="52.8" cy="35.4" r=".85" fill="#fff"/></g>
+          <path class="k-happy" d="M35.5 37 Q38 33 40.5 37 M49.5 37 Q52 33 54.5 37" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <ellipse cx="31.5" cy="42.5" rx="3.4" ry="2" fill="#f2786c" opacity=".5"/><ellipse cx="58.5" cy="42.5" rx="3.4" ry="2" fill="#f2786c" opacity=".5"/>
+          <path class="k-smile" d="M40 ${43.5 + dy} Q45 ${47.5 + dy} 50 ${43.5 + dy}" stroke="#7a3a1a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <g class="k-open"><path d="M40 ${43 + dy} Q45 ${52 + dy} 50 ${43 + dy} Z" fill="#7a2a1a" ${O}/><ellipse cx="45" cy="${47.8 + dy}" rx="2.6" ry="1.4" fill="#f2786c"/></g>
+          ${rival ? `<path d="M34 43 Q39.5 38 45 41.5 Q50.5 38 56 43 Q52 47 45 44.5 Q38 47 34 43Z" fill="#4a3a30" ${O}/>` : ""}
+          <path class="k-sweat" d="M30 24 Q26 31 30 33 Q34 31 30 24Z" fill="#8fd3ff" ${O}/>
+        </g>
+        ${arm("l", rival ? 7 : 11)}${arm("r", rival ? 72 : 68)}
+      </g>
+    </svg>`;
+  }
+
+  // 골목 건물: 2~4층 상가 건물, 1층 간판·셔터, 지붕 눈, 전봇대와 전깃줄, 전구 줄(고정 씨앗이라 늘 같은 모양)
+  function drawSkyline() {
+    let seed = 11;
+    const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    const W = 1200, G = 200;
+    const WALLS = ["#2a3150", "#30304c", "#26384f", "#3a3046", "#2d3b52"];
+    const SIGNS = [["세탁소", "#3f7fbf"], ["분식", "#d0493a"], ["철물점", "#4f8a5b"], ["약국", "#2f8f7a"], ["만두", "#c9822f"], ["복덕방", "#6a5aa8"], ["미용실", "#c35a8a"], ["문방구", "#c99a2a"], ["슈퍼", "#3a6fb0"], ["떡집", "#b5543a"]];
+    const VSIGNS = [["노래방", "#ff8fb4"], ["당구장", "#7fe0ff"], ["기원", "#ffd36b"], ["학원", "#9dffb8"]];
+    let x = -14, out = "", i = 0;
+    while (x < W) {
+      const w = Math.round(104 + rnd() * 70), floors = 2 + Math.floor(rnd() * 3), top = G - 36 - floors * 30;
+      const wall = WALLS[i % WALLS.length], [sign, sc] = SIGNS[i % SIGNS.length];
+      out += `<rect x="${x}" y="${top}" width="${w}" height="${G - top}" fill="${wall}"/>`
+        + `<rect x="${x - 2}" y="${top - 4}" width="${w + 4}" height="5" fill="${shade(wall, 1.3)}"/>`
+        + `<path d="M${x - 3} ${top - 3} q${w * 0.25} -5 ${w * 0.5} -2 t${w * 0.5 + 6} 0 v2.5 h-${w + 6}z" fill="#e9eef8"/>`;
+      const roof = rnd();
+      if (roof < 0.4) out += `<rect x="${x + w * 0.62}" y="${top - 22}" width="24" height="15" rx="4" fill="#3c4766"/><path d="M${x + w * 0.62 + 4} ${top - 7} v4 M${x + w * 0.62 + 20} ${top - 7} v4" stroke="#3c4766" stroke-width="2"/><rect x="${x + w * 0.62 - 1}" y="${top - 24}" width="26" height="4" rx="2" fill="#e9eef8"/>`;
+      else if (roof < 0.7) out += `<path d="M${x + w * 0.3} ${top - 4} v-20 M${x + w * 0.3 - 8} ${top - 18} h16 M${x + w * 0.3 - 5} ${top - 12} h10" stroke="#1c2238" stroke-width="1.6"/>`;
+      for (let f = 0; f < floors; f += 1) {
+        const wy = top + 8 + f * 30, n = Math.max(2, Math.floor((w - 12) / 30)), gap = (w - n * 18) / (n + 1);
+        for (let k = 0; k < n; k += 1) {
+          const wx = x + gap + k * (18 + gap), r = rnd();
+          const glass = r < 0.42 ? "#ffcf7f" : r < 0.52 ? "#8fb8ff" : "#1b2240";
+          out += `<rect x="${wx}" y="${wy}" width="18" height="15" rx="1.5" fill="${glass}" stroke="#171c30" stroke-width="1.5"/>`;
+          if (r < 0.42) out += `<rect x="${wx + (rnd() < 0.5 ? 1 : 10)}" y="${wy + 1}" width="7" height="13" fill="#e8a95a"/>`;
+          if (r < 0.52) out += `<path d="M${wx + 9} ${wy} v15" stroke="#171c30" stroke-width="1"/>`;
+          out += `<rect x="${wx - 1.5}" y="${wy + 15}" width="21" height="2.2" rx="1" fill="#dfe6f2"/>`;
+        }
+        if (rnd() < 0.3) out += `<rect x="${x + w - 26}" y="${wy + 19}" width="16" height="9" rx="1" fill="#59647f"/><circle cx="${x + w - 18}" cy="${wy + 23.5}" r="3" fill="none" stroke="#2a3150"/>`;
+      }
+      // 1층: 간판 + 불 켜진 가게 유리창 또는 내린 셔터
+      const sy = G - 36, lit = i % 3 !== 1;
+      out += `<rect x="${x + 4}" y="${sy}" width="${w - 8}" height="13" rx="2" fill="${lit ? sc : shade(sc, 0.5)}"/>`
+        + `<text x="${x + w / 2}" y="${sy + 10.5}" text-anchor="middle" font-size="10" fill="${lit ? "#fffaf0" : "#ffffff66"}">${sign}</text>`
+        + (lit
+          ? `<rect x="${x + 8}" y="${sy + 16}" width="${w - 16}" height="20" fill="#ffd99a"/><path d="M${x + 8 + (w - 16) / 3} ${sy + 16} v20 M${x + 8 + (2 * (w - 16)) / 3} ${sy + 16} v20" stroke="#8a5a32" stroke-width="2"/><rect x="${x + 8}" y="${sy + 16}" width="${w - 16}" height="20" fill="none" stroke="#171c30" stroke-width="2"/>`
+          : `<rect x="${x + 8}" y="${sy + 16}" width="${w - 16}" height="20" fill="#525a74"/><path d="${Array.from({ length: 6 }, (_, k) => `M${x + 8} ${sy + 19 + k * 3}h${w - 16}`).join("")}" stroke="#3d445c" stroke-width="1"/>`);
+      if (i % 3 === 2) { // 세로 간판(네온)
+        const [vs, vc] = VSIGNS[(i / 3) % VSIGNS.length | 0], vx = x + w - 18, vy = top + 10;
+        out += `<rect x="${vx}" y="${vy}" width="14" height="${vs.length * 13 + 6}" rx="2" fill="#1a1e33" stroke="${vc}" stroke-width="1.5"/>`
+          + [...vs].map((ch, k) => `<text x="${vx + 7}" y="${vy + 14 + k * 13}" text-anchor="middle" font-size="11" fill="${vc}">${ch}</text>`).join("");
+      }
+      x += w + 3 + Math.round(rnd() * 5); i += 1;
+    }
+    // 전봇대·전깃줄·전구 줄
+    const poles = [170, 610, 1040];
+    let wires = "", bulbs = "";
+    const pts = [-30, ...poles, W + 30];
+    for (let k = 0; k < pts.length - 1; k += 1) {
+      const a = pts[k], b = pts[k + 1], m = (a + b) / 2;
+      wires += `M${a} 36 Q${m} 58 ${b} 36 M${a} 44 Q${m} 70 ${b} 44 `;
+      const colors = ["#ffd36b", "#ff8f7a", "#9de6c0", "#ffe9b0"];
+      for (let t = 0.06; t < 1; t += 0.085) {
+        const bx = (1 - t) * (1 - t) * a + 2 * (1 - t) * t * m + t * t * b, by = (1 - t) * (1 - t) * 52 + 2 * (1 - t) * t * 84 + t * t * 52;
+        bulbs += `<path d="M${bx} ${by - 2} v3" stroke="#151a2c" stroke-width="1"/><circle cx="${bx}" cy="${by + 3}" r="3" fill="${colors[Math.round(t * 12) % 4]}" class="lamp"/>`;
+      }
+      wires += `M${a} 52 Q${m} 84 ${b} 52 `;
+    }
+    const poleSvg = poles.map((p) => `<rect x="${p - 3.5}" y="22" width="7" height="${G - 22}" fill="#171b2c"/><rect x="${p - 20}" y="32" width="40" height="4" fill="#171b2c"/><rect x="${p - 14}" y="40" width="28" height="3" fill="#171b2c"/><circle cx="${p - 16}" cy="31" r="2" fill="#9aa3b8"/><circle cx="${p + 16}" cy="31" r="2" fill="#9aa3b8"/><rect x="${p - 3.5}" y="22" width="7" height="3" fill="#e9eef8"/>`).join("")
+      + `<rect x="${poles[1] + 4}" y="58" width="12" height="18" rx="3" fill="#3a4258"/><path d="M${poles[1] - 3.5} 120 h7 M${poles[1] - 3.5} 128 h7 M${poles[1] - 3.5} 136 h7" stroke="#2b3044" stroke-width="2"/>`;
+    document.querySelector("#street .skyline").innerHTML =
+      `<svg viewBox="0 0 ${W} ${G}" preserveAspectRatio="xMidYMax slice">
+        <circle cx="790" cy="34" r="30" fill="#fff3d6" opacity=".08"/><circle cx="790" cy="34" r="12" fill="#fff3d6"/><circle cx="785" cy="31" r="2.4" fill="#e9dcbc"/><circle cx="794" cy="38" r="1.6" fill="#e9dcbc"/>
+        ${out}${poleSvg}<path d="${wires}" stroke="#121626" stroke-width="1.3" fill="none"/>${bulbs}
+      </svg>`;
+  }
+
+  const FISH = '<svg viewBox="0 0 40 24" aria-hidden="true"><path d="M4 12 Q12 2 26 6 L36 2 L33 12 L36 22 L26 18 Q12 22 4 12Z" fill="#e7a548" stroke="#a86a22" stroke-width="1.5"/><path d="M15 8 Q18 12 15 16 M20 7 Q23 12 20 17" stroke="#c9852f" fill="none"/><circle cx="10" cy="10.5" r="1.6" fill="#5a3410"/></svg>';
+  const BAG = (color) => `<svg viewBox="0 0 20 22" width="18" height="20" aria-hidden="true"><path d="M6 7 Q10 0 14 7" stroke="#5a3410" stroke-width="2" fill="none"/><rect x="2" y="6" width="16" height="15" rx="2" fill="${color}" stroke="#5a3410"/></svg>`;
+  return { personSvg, keeperSvg, drawSkyline, FISH, BAG };
+})();
+
+</script>
+  <script>
+// 붕어빵 골목 타이쿤 화면 — 에이전트리아 웹 서비스 안에서 AgentriaSDK(로그인한 사람의 내 월드)로 동작한다.
+(() => {
+  const SDK = window.AgentriaSDK;
+  const API = "world";               // 웹 서비스에 묶인 공개 API 별칭
+  const BUNSIN = "나의 분신";
+  const RIVAL = "왕사장";
+  const DAY_TICKS = 30;
+  const SPOTS = 20;
+  const DECIDED = { "우리 가게": "🐟 우리 가게로!", "왕붕어": "👑 왕붕어로", "지나감": "🚶 지나감" };
+  const ACTION = {
+    think_it_over: "고민 중…", go_our_shop: "우리 가게로 갔어요! 🎉", go_rival_shop: "왕붕어로 갔어요 😢",
+    walk_away: "그냥 지나갔어요", bake_batch: "붕어빵 12개를 굽기 시작했어요 🔥", give_sample: "시식을 건넸어요 🍡",
+    price_down: "값을 100원 내렸어요", price_up: "값을 100원 올렸어요",
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const state = { scene: null, lastSeq: 0, bubbles: {}, seen: new Set(), stream: null, refreshTimer: null,
+    day: 0, dayStartCash: null, last: null, cash: null, errand: null, picked: null };
+
+  // ── 공통 ──
+  const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
+  const won = (v) => num(v).toLocaleString("ko-KR");
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  function toast(text) {
+    const el = document.createElement("div");
+    el.className = "toast"; el.textContent = text; document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2600);
+  }
+  function setLive(on, text) { $("live-dot").classList.toggle("on", on); $("live-text").textContent = text; }
+
+  // ── 분신에게 말하기 ──
+  // errand: 가게 위 쪽지에 띄울 짧은 말. 내가(분신) 움직이거나 말하면 지운다
+  async function tellBunsin(text, button, errand) {
+    const body = String(text || "").trim();
+    if (!body) return false;
+    if (button) button.disabled = true;
+    try {
+      await SDK.sendWorldMessage(API, `@${BUNSIN} ${body}`);
+      addMsg({ cls: "me", who: "내가 시킨 일", text: body });
+      setErrand(errand || "시킨 일 하는 중");
+      return true;
+    } catch (err) {
+      toast("전하지 못했어요. 잠시 뒤 다시 눌러 주세요.");
+      return false;
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+  function setErrand(text) {
+    clearTimeout(state.errandTimer);
+    $("errand").textContent = text || "";
+    $("errand").classList.toggle("hidden", !text);
+    if (text) state.errandTimer = setTimeout(() => setErrand(""), 40000);  // 답이 없어도 40초 뒤 지운다
+  }
+
+  // ── 그리기 ──
+  // 월드에서는 내가(분신) 손님 자리(spot_N)로 찾아가 말을 걸지만, 화면에서는 가게에 선 채 지나가는 손님에게 말을 거는 것처럼 보인다.
+  function walkerOf(c) { return c.props && c.props["번호"] != null; }
+  const SHOP_X = { "우리 가게": 0.3, "왕붕어": 0.78 };   // 길 아래 가게 문 위치(길 너비 비율)
+  const LANES = [0.56, 0.69, 0.82, 0.95];               // 걷는 줄(길 높이 비율)
+  const teams = {};                                     // 번호 → { el, x, y, dir, speed, members, mode, ... }
+  let lastFrame = 0;
+
+  function renderShop(shop, rival) {
+    const sp = shop?.props || {}, rp = rival?.props || {};
+    const tick = num(sp["틱"]), day = num(sp["일차"], 1);
+    const cur = { day, ours: num(sp["손님"]), rival: num(rp["손님"]), sold: num(sp["판매"]), missed: num(sp["놓친손님"]), cash: num(sp["금고"]) };
+    if (state.last && day > state.last.day) showDayEnd(state.last);
+    if (!state.last || day !== state.last.day) state.dayStartCash = state.last && day > state.last.day ? state.last.cash : cur.cash;
+    state.last = cur;
+    $("day").textContent = day;
+    const inDay = tick % DAY_TICKS;
+    $("clock-time").textContent = clockOf(inDay);
+    $("day-fill").style.width = `${(inDay / DAY_TICKS) * 100}%`;
+    if (state.cash != null && cur.cash > state.cash) { $("coin").classList.remove("pop"); void $("coin").offsetWidth; $("coin").classList.add("pop"); }
+    state.cash = cur.cash;
+    $("cash").textContent = won(sp["금고"]);
+    const total = cur.ours + cur.rival;
+    const share = total ? 0.08 + 0.84 * (cur.ours / total) : 0.5;   // 끝까지 붙지 않게 8~92% 안에서
+    $("rope-me").style.width = `${share * 100}%`;
+    $("knot").style.left = `${share * 100}%`;
+    const duel = document.querySelector(".duel");
+    duel.classList.toggle("lead", cur.ours > cur.rival);
+    duel.classList.toggle("trail", cur.ours < cur.rival);
+    $("our-guests").textContent = num(sp["손님"]);
+    $("rival-guests").textContent = num(rp["손님"]);
+    $("rival-today").textContent = num(rp["손님"]);
+    $("wins").textContent = num(sp["승리일수"]);
+    $("stock").textContent = num(sp["재고"]);
+    $("baking").textContent = num(sp["굽는중"]);
+    $("waiting").textContent = num(sp["대기"]);
+    $("missed").textContent = num(sp["놓친손님"]);
+    $("sold").textContent = num(sp["판매"]);
+    state.price = num(sp["가격"]);
+    $("price").textContent = won(sp["가격"]);
+    $("price-board").textContent = won(sp["가격"]);
+    const short = num(sp["대기"]) > 0 && num(sp["재고"]) < 3;
+    $("wait-stat").classList.toggle("warn", short);
+    $("bake-btn").classList.toggle("urgent", short || (num(sp["재고"]) < 3 && num(sp["굽는중"]) === 0));
+    $("bake-sub").textContent = short ? `손님 ${num(sp["대기"])}팀이 기다려요` : `재료비 2,000원 · 진열 ${num(sp["재고"])}개`;
+    const baking = num(sp["굽는중"]), stock = num(sp["재고"]);
+    const me = document.querySelector(".keeper.me");
+    me.classList.toggle("baking", baking > 0);
+    me.classList.toggle("worried", num(sp["대기"]) > 0 && stock < 3);
+    document.querySelector(".keeper.rival").classList.toggle("baking", num(rp["굽는중"]) > 0);
+    let slots = "";
+    for (let i = 0; i < 12; i += 1) {
+      const cls = i < baking ? "slot baking" : i < baking + stock ? "slot ready" : "slot";
+      slots += `<div class="${cls}">${i < baking + stock ? FISH : ""}</div>`;
+    }
+    $("mold").innerHTML = slots;
+  }
+
+  const { personSvg, keeperSvg, drawSkyline, FISH, BAG } = window.Art;   // 그림은 art.js
+
+  // 장사 시간: 오후 5시 ~ 밤 11시를 하루 틱 수로 나눈다
+  function clockOf(inDay) {
+    const m = 17 * 60 + Math.round((inDay / DAY_TICKS) * 360), h = Math.floor(m / 60), mm = String(m % 60).padStart(2, "0");
+    return `${h >= 12 ? (h >= 21 ? "밤" : "오후") : "오전"} ${h > 12 ? h - 12 : h}:${mm}`;
+  }
+
+  function showDayEnd(d) {
+    const res = d.ours > d.rival ? "win" : d.ours < d.rival ? "lose" : "tie";
+    $("de-day").textContent = `${d.day}일차 장사 끝`;
+    $("de-title").textContent = { win: "오늘은 내가 이겼어요!", lose: "오늘은 왕붕어가 이겼어요", tie: "오늘은 비겼어요" }[res];
+    $("de-ours").textContent = d.ours;
+    $("de-rival").textContent = d.rival;
+    $("de-earn").textContent = `${won(d.cash - (state.dayStartCash ?? d.cash))}원`;
+    $("de-sold").textContent = `${d.sold}개`;
+    $("de-missed").textContent = `${d.missed}팀`;
+    $("de-tip").textContent = d.missed > 0 ? "붕어빵이 모자라 손님을 놓쳤어요. 진열대가 비기 전에 미리 구워 두세요."
+      : res === "win" ? "내일도 먼저 말을 걸어 손님을 데려오세요."
+      : "망설이는 손님에게 시식을 건네거나 값을 조금 내려 보세요.";
+    $("day-end").querySelector(".day-card").className = `day-card ${res}`;
+    openPanel("day-end");
+  }
+  function openPanel(id) { $(id).classList.remove("hidden"); $(id).querySelector(".gbtn")?.focus(); }
+
+  // 장면이 바뀔 때: 팀 묶기, 팀마다 지금 할 일(걷기·고민·듣기·사러 가기·지나감) 정하기
+  function syncTeams() {
+    const chars = state.scene?.characters || [];
+    const street = $("street");
+    const placeOf = (name) => chars.find((c) => c.persona_name === name)?.place;
+    const meAt = placeOf(BUNSIN), rivalAt = placeOf(RIVAL);
+    const groups = {};
+    for (const c of chars) if (walkerOf(c)) (groups[c.props["번호"]] ||= []).push(c);
+    for (const [no, members] of Object.entries(groups)) {
+      members.sort((x, y) => num(y.props["결정"]) - num(x.props["결정"]));  // 결정하는 사람이 앞
+      let t = teams[no];
+      if (!t) {
+        const el = document.createElement("div");
+        el.className = "team walking";
+        el.tabIndex = 0;
+        el.setAttribute("role", "button");
+        street.appendChild(el);
+        // 줄마다 방향·속도가 같고 팀 간격이 일정해 걷는 동안 서로 겹치지 않는다.
+        // shortcut: 멈춘 팀(고민·듣기)은 같은 줄 뒷팀이 지나쳐 겹칠 수 있다. 거슬리면 뒷팀도 멈추게
+        const lane = (no - 1) % LANES.length, slot = Math.floor((no - 1) / LANES.length);
+        t = teams[no] = { el, x: slot * 0.2 + lane * 0.05, lane: LANES[lane], dir: lane % 2 ? -1 : 1,
+          speed: 0.02 + lane * 0.004, bought: false, buyUntil: 0 };
+        t.y = t.lane;
+      }
+      const payer = members[0], p = payer.props;
+      const verdict = members.map((c) => c.props["오늘결정"]).find(Boolean)
+        || (payer.place === "our_shop" ? "우리 가게" : payer.place === "rival_shop" ? "왕붕어" : "");
+      if (!verdict) t.bought = false;  // 새 날
+      t.name = p["무리"] || payer.persona_name;
+      t.verdict = verdict;
+      t.listen = meAt === `spot_${no}` ? "ours" : rivalAt === `spot_${no}` ? "theirs" : "";
+      t.thinking = members.some((c) => num(c.props["고민"]) > 0);
+      t.el.dataset.who = t.name;
+      t.el.setAttribute("aria-label", `${t.name}에게 말 걸기`);
+      t.el.innerHTML = members.map((c) => `<div class="person${num(c.props["결정"]) === 1 ? " payer" : ""}" data-name="${esc(c.persona_name)}">
+          <div class="say"></div><span class="ear">👂</span>
+          ${personSvg({ name: c.persona_name, age: parseInt(c.props["힌트"], 10) || 30, female: c.props["성별"] === "여" })}
+          <div class="name">${esc(c.persona_name)}</div></div>`).join("")
+        + `<div class="tag"></div><div class="team-name">${esc(t.name)}</div>`;
+      t.members = members.map((c) => ({ name: c.persona_name, hint: c.props["힌트"] || "" }));
+      t.no = no;
+    }
+    if (state.picked) fillCard(teams[state.picked]);
+    showBubbles();
+  }
+
+  function modeOf(t, now) {
+    if (t.verdict in SHOP_X && !t.bought) return now < t.buyUntil ? "buying" : "toShop";
+    if (t.verdict === "지나감") return "passed";
+    if (t.listen) return "listening";
+    if (t.thinking) return "thinking";
+    return "walking";
+  }
+  const TAG = { thinking: "💭", buying: "💰", toShop: "", listening: "", passed: "", walking: "" };
+
+  function frame(ts) {
+    const dt = Math.min(0.1, (ts - (lastFrame || ts)) / 1000);
+    lastFrame = ts;
+    const street = $("street"), W = street.clientWidth, H = street.clientHeight;
+    let beams = "";
+    for (const t of Object.values(teams)) {
+      const now = Date.now();
+      let mode = modeOf(t, now);
+      if (mode === "toShop") {   // 가게 문 앞으로 걸어간다
+        const tx = SHOP_X[t.verdict], ty = 0.99;
+        const dx = tx - t.x, dy = ty - t.y, d = Math.hypot(dx, dy);
+        if (d < 0.01) { t.buyUntil = now + 3000; t.bought = true; t.carry = BAG(t.verdict === "우리 가게" ? "#f08a2c" : "#7a5cc4"); mode = "buying"; serve(t.verdict); }
+        else { const step = Math.min(d, 0.08 * dt * 3); t.x += (dx / d) * step; t.y += (dy / d) * step; t.dir = dx >= 0 ? 1 : -1; }
+      } else if (mode === "buying") {
+        // 문 앞에서 산다(제자리)
+      } else if (mode === "walking" || mode === "passed") {
+        t.x += t.dir * t.speed * (mode === "passed" ? 2 : 1) * dt;
+        t.y += (t.lane - t.y) * Math.min(1, dt * 2);   // 가게에서 돌아오면 원래 줄로
+        if (t.x > 1.08) t.x = -0.08; else if (t.x < -0.08) t.x = 1.08;
+      }
+      const edge = t.x < 0.12 ? " edge-l" : t.x > 0.88 ? " edge-r" : "";  // 길 끝에서는 말풍선을 안쪽으로
+      const moving = mode === "walking" || mode === "passed" || mode === "toShop";
+      // 듣는 손님은 말 거는 가게 쪽으로 몸을 기울인다
+      const toward = t.listen ? ((t.listen === "ours" ? SHOP_X["우리 가게"] : SHOP_X["왕붕어"]) < t.x ? " toward-l" : " toward-r") : "";
+      const cls = `team ${mode}${moving ? " moving" : ""}${toward}${t.listen === "theirs" ? " rival" : ""}${t.dir < 0 ? " left" : ""}${edge}${t.verdict ? " done" : ""}${state.picked === t.no ? " picked" : ""}`;
+      if (t.el.className !== cls) t.el.className = cls;
+      const tag = (t.bought && now >= t.buyUntil ? t.carry : "") || TAG[mode];
+      const tagEl = t.el.querySelector(".tag");
+      if (tagEl && tagEl.dataset.v !== tag) { tagEl.innerHTML = tag; tagEl.dataset.v = tag; }
+      const px = t.x * W - t.el.offsetWidth / 2, py = t.y * H - t.el.offsetHeight;
+      t.el.style.transform = `translate(${px}px, ${py}px)`;
+      t.el.style.zIndex = String(2 + Math.round(t.y * 10));
+      if (t.listen) {  // 가게에서 이 손님에게 말이 가는 선
+        const sx = (t.listen === "ours" ? SHOP_X["우리 가게"] : SHOP_X["왕붕어"]) * W;
+        beams += `<path class="beam ${t.listen}" d="M${sx},${H} Q${(sx + t.x * W) / 2},${H * 0.6} ${t.x * W},${py + 20}"/>`;
+      }
+    }
+    const svg = $("beams");
+    if (svg.innerHTML !== beams) svg.innerHTML = beams;
+    requestAnimationFrame(frame);
+  }
+
+  // 말풍선: 손님은 머리 위, 나와 왕사장은 가게 카운터 위
+  function showBubbles() {
+    const now = Date.now();
+    const fresh = (name) => { const b = state.bubbles[name]; return b && now - b.at < 12000 ? b.text : ""; };
+    // 한 팀에서는 가장 최근에 말한 사람의 말풍선만 띄운다(같이 온 사람끼리 말풍선이 겹치지 않게)
+    for (const t of Object.values(teams)) {
+      const people = [...t.el.querySelectorAll(".person")];
+      let last = null;
+      for (const el of people) {
+        const b = state.bubbles[el.dataset.name];
+        if (b && now - b.at < 12000 && (!last || b.at > last.at)) last = { ...b, el };
+      }
+      for (const el of people) {
+        const say = el.querySelector(".say"), text = last && last.el === el ? last.text : "";
+        if (say.textContent !== text) say.textContent = text;
+      }
+    }
+    for (const [id, name] of [["say-bunsin", BUNSIN], ["say-rival", RIVAL]]) {
+      const text = fresh(name);
+      if ($(id).textContent !== text) { $(id).textContent = text; $(id).parentElement.classList.toggle("talking", !!text); }
+    }
+  }
+
+  function serve(shop) {
+    const ours = shop === "우리 가게";
+    const stall = document.querySelector(ours ? ".stall.ours" : ".stall.theirs");
+    const f = document.createElement("div");
+    f.className = `float ${ours ? "ours" : "theirs"}`;
+    f.textContent = ours ? `+${won(state.price || 1000)}원` : "왕붕어 +1";
+    f.style.left = "35%"; f.style.top = "30%";
+    stall.appendChild(f);
+    setTimeout(() => f.remove(), 1700);
+    const k = document.querySelector(ours ? ".keeper.me" : ".keeper.rival");
+    k.classList.add("serving");
+    clearTimeout(k.serveTimer);
+    k.serveTimer = setTimeout(() => k.classList.remove("serving"), 2600);
+  }
+
+  function render() {
+    const objs = state.scene?.objects || [];
+    renderShop(objs.find((o) => o.key === "shop"), objs.find((o) => o.key === "rival"));
+    syncTeams();
+  }
+
+  // ── 소식 ──
+  function addMsg({ cls = "", who = "", text = "", at = new Date() }) {
+    const feed = $("feed");
+    const stick = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 60;
+    const el = document.createElement("div");
+    el.className = `msg ${cls}`;
+    const time = at.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+    el.innerHTML = cls === "act" ? esc(text) : `<div class="who">${esc(who)}<span>${time}</span></div>${esc(text)}`;
+    feed.appendChild(el);
+    while (feed.children.length > 200) feed.firstChild.remove();
+    if (stick) feed.scrollTop = feed.scrollHeight;
+    else $("new-pill").classList.remove("hidden");
+  }
+
+  function onEvent(ev) {
+    if (!ev || state.seen.has(ev.seq)) return;
+    state.seen.add(ev.seq);
+    state.lastSeq = Math.max(state.lastSeq, num(ev.seq));
+    const p = ev.payload || {};
+    const at = ev.created_time ? new Date(ev.created_time) : new Date();
+    if (ev.kind === "state") {
+      const who = p.persona_name || nameOf(ev.inhabitant_id || p.changes?.[0]?.inhabitant_id);
+      if (p.action && ACTION[p.action]) addMsg({ cls: `act${p.action === "go_our_shop" ? " sale" : p.action === "go_rival_shop" ? " lost" : ""}`, text: `${who ? who + " · " : ""}${ACTION[p.action]}` });
+      if (who === BUNSIN) setErrand("");
+      scheduleRefresh();
+      return;
+    }
+    if (!p.text || ev.is_error || p.is_error) return;
+    if (ev.is_mine || ev.sender_type === "user") return; // 내가 보낸 말은 보낼 때 이미 그렸다
+    // 거주자가 턴 프롬프트를 그대로 말해 버리는 일이 있어 그런 발화는 그리지 않는다
+    if (ev.sender_type === "inhabitant" && /^\s*Human:|\[(인터럽트|월드 틱) t=/.test(p.text)) return;
+    const who = p.persona_name || (ev.sender_type === "world" || ev.sender_type === "system" ? "골목 소식" : "골목");
+    const cls = who === BUNSIN ? "bunsin" : who === RIVAL ? "rival" : ev.sender_type === "inhabitant" ? "" : "news";
+    addMsg({ cls, who: cls === "news" ? "골목 소식" : who === BUNSIN ? "나" : who, text: p.text, at });
+    if (p.persona_name) { state.bubbles[p.persona_name] = { text: p.text, at: Date.now() }; showBubbles(); }
+    if (who === BUNSIN) setErrand("");
+    if (cls === "news") scheduleRefresh();
+  }
+
+  function nameOf(inhabitantId) {
+    return (state.scene?.characters || []).find((c) => c.inhabitant_id === inhabitantId)?.persona_name || "";
+  }
+
+  // ── 장면 새로 읽기 ──
+  async function refresh() {
+    try {
+      state.scene = await SDK.getWorldScene(API);
+      render();
+      showStatus();
+    } catch (err) {
+      setLive(false, "장면을 못 읽었어요");
+    }
+  }
+  // 스트림이 붙어도 월드가 멈춰 있으면 「영업 중」으로 보이지 않게, 장면의 월드 상태로 표시한다
+  function showStatus() {
+    const status = state.scene?.world?.status;
+    if (status === "ACTIVE") setLive(true, "영업 중");
+    else setLive(false, status === "PAUSED" ? "잠시 쉬는 중" : "문 닫음");
+  }
+  function scheduleRefresh() {
+    clearTimeout(state.refreshTimer);
+    state.refreshTimer = setTimeout(refresh, 600);
+  }
+
+  drawSkyline();
+  $("fig-me").innerHTML = keeperSvg(false);
+  $("fig-rival").innerHTML = keeperSvg(true);
+  $("rival-mold").innerHTML = FISH.repeat(6);
+
+  // ── 시작 ──
+  async function boot() {
+    $("loading").classList.add("hidden");
+    if (!SDK) { setLive(false, "SDK 없음"); addMsg({ cls: "news", who: "", text: "에이전트리아 웹 서비스 안에서 열어 주세요." }); return; }
+    let meta;
+    try {
+      meta = await SDK.getWorldMeta(API);
+    } catch (err) {
+      $("loading").classList.add("hidden");
+      return showStart(err);
+    }
+    $("loading").classList.add("hidden");
+    if (!meta?.world || meta.world.status === "NOT_STARTED") return showStart();
+    $("start-panel").classList.add("hidden");
+    state.booted = true;
+    if (!seenHowto() && meta.world.status !== "PAUSED") openPanel("howto");   // 멈춘 골목은 다시 열기 판이 먼저
+    await refresh();
+    if (meta.world.status === "PAUSED") showStart(null, true);   // 멈춘 골목은 장면을 그려 둔 채 다시 열기를 권한다
+    if (meta.personal?.needs_refresh) addMsg({ cls: "news", who: "", text: "골목 틀이 바뀌었어요. 에이전트리아 앱의 내 월드에서 「최신 버전으로 업데이트」를 눌러 주세요." });
+    const past = await SDK.fetchWorldMessages(API, { limit: 40 }).catch(() => null);
+    for (const ev of (past?.content || []).slice().reverse()) onEvent(ev);
+    state.lastSeq = Math.max(state.lastSeq, num(state.scene?.last_seq));
+    connect();
+    setInterval(refresh, 8000);   // 월드 스텝 결과(틱·재고)를 놓치지 않게
+    setInterval(showBubbles, 2000); // 말풍선 지우기
+    requestAnimationFrame(frame);
+  }
+
+  function connect() {
+    state.stream?.close?.();
+    state.stream = SDK.streamWorldEvents(API, {
+      fromSeq: state.lastSeq,
+      onOpen: showStatus,
+      onEvent,
+      onError: () => setLive(false, "다시 잇는 중"),
+    });
+  }
+
+  function showStart(err, paused = false) {
+    $("start-panel").classList.remove("hidden");
+    $("start-title").textContent = paused ? "가게가 잠시 쉬고 있어요" : "내 붕어빵 가게를 열까요?";
+    $("start-btn").querySelector("span").textContent = paused ? "가게 다시 열기" : "가게 문 열기";
+    if (err) $("start-error").textContent = String(err?.message || err).slice(0, 120);
+    setLive(false, "문 닫음");
+  }
+
+  // ── 이벤트 연결 ──
+  $("bake-btn").addEventListener("click", (e) => tellBunsin("붕어빵 12개 구워", e.currentTarget, "붕어빵 구우러 가는 중"));
+  const ERRAND = { "한 봉지 값을 100원 내려": "값 100원 내리는 중", "한 봉지 값을 100원 올려": "값 100원 올리는 중" };
+  document.querySelectorAll("[data-say]").forEach((b) => b.addEventListener("click", (e) => tellBunsin(b.dataset.say, e.currentTarget, ERRAND[b.dataset.say] || "시식 건네는 중")));
+  $("send-btn").addEventListener("click", (e) => { tellBunsin($("say").value, e.currentTarget); $("say").value = ""; });
+  $("say").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("send-btn").click(); }
+  });
+  document.querySelectorAll("[data-fill]").forEach((c) => c.addEventListener("click", () => {
+    const box = $("say");
+    box.value = c.dataset.fill === '"' ? `"${box.value}"` : (box.value ? box.value + " " : "") + c.dataset.fill;
+    box.focus();
+  }));
+  // 지나가는 손님을 누르면 손님 카드가 뜨고, 카드에서 말을 건다(월드에서는 그 손님 자리로 찾아가기)
+  const noOf = (el) => Object.values(teams).find((t) => t.el === el)?.no;
+  $("street").addEventListener("click", (e) => {
+    if (e.target.closest("#team-card")) return;
+    const team = e.target.closest(".team");
+    if (team) pick(noOf(team)); else pick(null);
+  });
+  $("street").addEventListener("keydown", (e) => {
+    const team = e.target.closest(".team");
+    if (team && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pick(noOf(team)); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (state.picked) pick(null);
+    for (const id of ["howto", "day-end"]) if (!$(id).classList.contains("hidden")) closeInfo(id);
+  });
+  $("tc-close").addEventListener("click", () => pick(null));
+  $("tc-talk").addEventListener("click", (e) => talkTo(false, e.currentTarget));
+  $("tc-sample").addEventListener("click", (e) => talkTo(true, e.currentTarget));
+  async function talkTo(sample, btn) {
+    const t = teams[state.picked];
+    if (!t) return;
+    const ok = await tellBunsin(sample ? `${t.name}에게 가서 시식 하나 건네며 권해` : `${t.name}에게 가`, btn,
+      `${t.name}에게 ${sample ? "시식 들고 " : ""}가는 중`);
+    if (ok) pick(null);
+  }
+  function pick(no) {
+    const prev = state.picked;
+    state.picked = no || null;
+    $("team-card").classList.toggle("hidden", !state.picked);
+    if (state.picked) { fillCard(teams[state.picked]); placeCard(teams[state.picked]); $("street-hint").classList.add("hidden"); $("tc-talk").focus({ preventScroll: true }); }
+    else if (prev && teams[prev]) teams[prev].el.focus({ preventScroll: true });
+  }
+  const STATE_TEXT = { walking: "골목을 걷는 중", thinking: "살까 말까 고민 중", listening: "누군가의 말을 듣는 중", toShop: "가게로 가는 중", buying: "사는 중", passed: "오늘은 그냥 지나감" };
+  function fillCard(t) {
+    if (!t) return pick(null);
+    $("tc-name").textContent = t.name;
+    $("tc-who").textContent = t.members.map((m) => (m.hint ? `${m.name}(${m.hint})` : m.name)).join(", ");
+    const done = !!t.verdict;
+    $("tc-state").textContent = done ? `오늘은 ${DECIDED[t.verdict] || t.verdict}` : t.listen === "ours" ? "내 말을 듣는 중" : t.listen === "theirs" ? "왕사장 말을 듣는 중" : STATE_TEXT[modeOf(t, Date.now())];
+    $("tc-talk").disabled = done;
+    $("tc-sample").disabled = done;
+  }
+  // 카드는 누른 순간 그 팀 머리 위(자리가 없으면 아래)에 두고 따라다니지 않는다. 걷는 팀을 따라가면 버튼을 누르기 어렵다
+  function placeCard(t) {
+    if (!t) return;
+    const street = $("street"), W = street.clientWidth, H = street.clientHeight;
+    const card = $("team-card"), cw = card.offsetWidth, ch = card.offsetHeight;
+    const cx = t.x * W, top = t.y * H - t.el.offsetHeight;
+    const x = Math.max(8, Math.min(W - cw - 8, cx - cw / 2));
+    const y = Math.max(8, Math.min(H - ch - 8, top - ch - 34 < 8 ? t.y * H + 24 : top - ch - 34));
+    card.style.transform = `translate(${x}px, ${y}px)`;
+  }
+
+  // 게임 방법(처음 한 번, ? 버튼으로 다시)
+  function seenHowto() { return !!state._howtoSeen; }
+  function closeInfo(id) {
+    $(id).classList.add("hidden");
+    if (id === "howto") state._howtoSeen = true;
+  }
+  $("help-btn").addEventListener("click", () => openPanel("howto"));
+  $("howto-ok").addEventListener("click", () => closeInfo("howto"));
+  $("de-ok").addEventListener("click", () => closeInfo("day-end"));
+
+  // 소식 고르기
+  document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", String(x === b)); });
+    $("feed").dataset.filter = b.dataset.filter;
+    $("feed").scrollTop = $("feed").scrollHeight;
+  }));
+  $("new-pill").addEventListener("click", () => { $("feed").scrollTop = $("feed").scrollHeight; $("new-pill").classList.add("hidden"); });
+  $("feed").addEventListener("scroll", () => {
+    const f = $("feed");
+    if (f.scrollHeight - f.scrollTop - f.clientHeight < 60) $("new-pill").classList.add("hidden");
+  });
+  $("start-btn").addEventListener("click", async (e) => {
+    const btn = e.currentTarget;   // await 뒤에는 e.currentTarget이 비므로 미리 잡아 둔다
+    btn.disabled = true;
+    try {
+      const res = await SDK.startPersonalWorld(API);
+      // 멈춘 골목은 이 함수로 다시 열리지 않는다(started:true, status PAUSED가 그대로 온다)
+      if (res?.status === "PAUSED") {
+        $("start-error").textContent = "여기서는 다시 열 수 없어요. 에이전트리아 앱의 내 월드에서 ⋯ › 다시 시작을 누른 뒤 이 화면을 새로 고쳐 주세요.";
+        return;
+      }
+      if (state.booted) { $("start-panel").classList.add("hidden"); await refresh(); showStatus(); if (!seenHowto()) openPanel("howto"); }
+      else await boot();
+    } catch (err) { $("start-error").textContent = String(err?.message || err).slice(0, 120); }
+    finally { btn.disabled = false; }
+  });
+
+  boot();
+})();
+
+</script>
+</body>
+</html>
